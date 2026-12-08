@@ -85,8 +85,9 @@ const scrollStyle = (f: Float): React.CSSProperties => {
  * Faint technology icons drifting in the hero backdrop. Each sits in a small
  * bracketed frame with a mono label, bobs and tilts on its own timing, and
  * moves with the scroll (parallax). Still under reduced motion; hidden below `md`.
+ * `skip` leaves out glyphs that would collide with a page's own backdrop pieces.
  */
-export function FloatingGlyphs() {
+export function FloatingGlyphs({ skip = [] }: { skip?: (keyof typeof GLYPHS)[] }) {
     const ref = useRef<HTMLDivElement>(null);
 
     // Writes the hero's scroll offset to --sy once per frame (no re-renders); stops past the hero.
@@ -112,7 +113,7 @@ export function FloatingGlyphs() {
 
     return (
         <div ref={ref} aria-hidden className="absolute inset-0 hidden md:block pointer-events-none select-none">
-            {FLOATS.map(f => (
+            {FLOATS.filter(f => !skip.includes(f.g)).map(f => (
                 <div
                     key={f.g}
                     className="absolute -translate-x-1/2 -translate-y-1/2"
