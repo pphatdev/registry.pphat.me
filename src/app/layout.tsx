@@ -117,7 +117,7 @@ export default function RootLayout({
     return (
         <html
             lang="en"
-            className={`${jakarta.variable} ${jetbrainsMono.variable} h-full scroll-smooth antialiased`}
+            className={`${jakarta.variable} ${jetbrainsMono.variable} h-full scroll-smooth motion-reduce:scroll-auto scroll-pt-20 antialiased`}
             data-scroll-behavior="smooth"
             suppressHydrationWarning
         >

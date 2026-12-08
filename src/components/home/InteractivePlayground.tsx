@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { FramedContainer } from "./FramedContainer";
+import React, { useEffect, useMemo, useState } from "react";
 import { sanitizeSvg } from "@/lib/sanitize-svg";
+import { Brackets } from "@/components/Brackets";
 
 interface InteractivePlaygroundProps {
     copyToClipboard: (text: string, id: string) => void;
@@ -17,7 +17,6 @@ type RegistryIcon = {
 };
 
 const ICONS_BASE = "https://raw.githubusercontent.com/pphatdev/icons/main";
-const PILL_LIMIT = 10;
 
 async function loadIconSvg(icon: RegistryIcon, signal: AbortSignal): Promise<string> {
     if (icon.svgContent) return icon.svgContent;
@@ -79,15 +78,96 @@ function toPascalCase(str: string): string {
     return str.replace(/(^\w|[-_]\w)/g, s => s.replace(/[-_]/, '').toUpperCase());
 }
 
+type Format = 'nextjs' | 'nuxtjs' | 'svg';
+
+const LIST_LIMIT = 40;
+const GLYPH_PREFETCH = 14;
+const SIZES = [16, 24, 32, 48, 64];
+const ANGLES = [0, 90, 180, 270];
+const COLORS = ['currentColor', '#10b981', '#38bdf8', '#f59e0b', '#ec4899', '#8b5cf6'];
+const FORMATS: { id: Format; label: string; ext: string }[] = [
+    { id: 'nextjs', label: 'Next.js', ext: 'tsx' },
+    { id: 'nuxtjs', label: 'Nuxt', ext: 'vue' },
+    { id: 'svg', label: 'SVG', ext: 'svg' },
+];
+/** Stage zoom: icons are drawn up to 224px (at most 8×), so even 16px is inspectable. */
+const ZOOM = (size: number) => Math.min(8, 224 / size);
+
+const CopyIcon = ({ size = 13 }: { size?: number }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </svg>
+);
+const CheckIcon = ({ size = 13 }: { size?: number }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M20 6 9 17l-5-5" />
+    </svg>
+);
+
+/** The selected icon at a real size (used by the preview row). */
+function PreviewGlyph({ svg, size, color, rotate }: { svg: string; size: number; color: string; rotate: number }) {
+    if (!svg) return <span aria-hidden className="block bg-code-border/60" style={{ width: size, height: size }} />;
+    return (
+        <span
+            aria-hidden
+            className="block [&_svg]:block"
+            style={{ width: size, height: size, transform: `rotate(${rotate}deg)` }}
+            dangerouslySetInnerHTML={{ __html: sanitizeSvg(customizeSvg(svg, size, color)) }}
+        />
+    );
+}
+
+/** Mono `[NN] label` heading used by the inspector groups. */
+function FieldLabel({ n, label, value }: { n: number; label: string; value?: React.ReactNode }) {
+    return (
+        <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+            <span className="text-muted-foreground/50 tabular-nums">[{String(n).padStart(2, '0')}]</span>
+            <span>{label}</span>
+            {value !== undefined && <span className="ml-auto normal-case tracking-normal text-foreground tabular-nums">{value}</span>}
+        </div>
+    );
+}
+
+/** Square segmented control. */
+function Segmented<T extends string | number>({
+    options,
+    value,
+    onChange,
+    render = (o) => String(o),
+}: {
+    options: T[];
+    value: T;
+    onChange: (v: T) => void;
+    render?: (o: T) => React.ReactNode;
+}) {
+    return (
+        <div className="grid border border-border bg-muted/30 font-mono text-[11px]" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+            {options.map((o, i) => (
+                <button
+                    key={String(o)}
+                    onClick={() => onChange(o)}
+                    aria-pressed={value === o}
+                    className={`h-8 tabular-nums transition-colors cursor-pointer ${i > 0 ? 'border-l border-border' : ''} ${value === o ? 'bg-foreground text-background font-bold' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
+                >
+                    {render(o)}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 export function InteractivePlayground({
     copyToClipboard,
     copiedCommand,
 }: InteractivePlaygroundProps) {
     const [selectedIconName, setSelectedIconName] = useState<string>('');
-    const [selectedFormat, setSelectedFormat] = useState<'nextjs' | 'nuxtjs' | 'svg'>('nextjs');
-    const [canvasBg, setCanvasBg] = useState<'dots' | 'checker' | 'cad'>('cad');
+    const [selectedFormat, setSelectedFormat] = useState<Format>('nextjs');
+    const [canvasBg, setCanvasBg] = useState<'cad' | 'checker'>('cad');
+    const [showPixels, setShowPixels] = useState(true);
+    const [showKeylines, setShowKeylines] = useState(false);
+    const [query, setQuery] = useState('');
 
-    // Interactive Playground Sliders & Toggles
     const [iconSize, setIconSize] = useState<number>(32);
     const [rotationAngle, setRotationAngle] = useState<number>(0);
     const [colorTheme, setColorTheme] = useState<string>('currentColor');
@@ -97,7 +177,7 @@ export function InteractivePlayground({
     const [iconsLoading, setIconsLoading] = useState<boolean>(true);
     const [svgCache, setSvgCache] = useState<Record<string, string>>({});
 
-    // Fetch icon registry on mount (same source as ClientIconGrid)
+    // Fetch the icon registry on mount (same source as ClientIconGrid)
     useEffect(() => {
         const ctrl = new AbortController();
         (async () => {
@@ -139,18 +219,23 @@ export function InteractivePlayground({
         return () => ctrl.abort();
     }, [selectedIconName, icons, svgCache]);
 
-    // Prefetch SVG content for the pill row so glyphs actually render
+    const filtered = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        return q ? icons.filter(i => i.name.toLowerCase().includes(q)) : icons;
+    }, [icons, query]);
+    const listed = filtered.slice(0, LIST_LIMIT);
+    const prefetchKey = filtered.slice(0, GLYPH_PREFETCH).map(i => i.name).join('|');
+
+    // Prefetch glyphs for the top of the library list
     // (many brand entries only carry a `target`, not inline `svgContent`)
     useEffect(() => {
-        if (iconsLoading || icons.length === 0) return;
+        if (!prefetchKey) return;
         const ctrl = new AbortController();
-        const toLoad = icons
-            .slice(0, PILL_LIMIT)
+        const toLoad = filtered
+            .slice(0, GLYPH_PREFETCH)
             .filter(i => !i.svgContent && svgCache[i.name] === undefined);
         if (toLoad.length === 0) return;
-        Promise.all(
-            toLoad.map(async icon => [icon.name, await loadIconSvg(icon, ctrl.signal)] as const)
-        ).then(pairs => {
+        Promise.all(toLoad.map(async icon => [icon.name, await loadIconSvg(icon, ctrl.signal)] as const)).then(pairs => {
             if (ctrl.signal.aborted) return;
             setSvgCache(prev => {
                 const next = { ...prev };
@@ -160,23 +245,37 @@ export function InteractivePlayground({
         });
         return () => ctrl.abort();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [iconsLoading, icons]);
+    }, [prefetchKey]);
 
-    const selectedSvg = selectedIconName ? svgCache[selectedIconName] : undefined;
+    const selectedIcon = icons.find(i => i.name === selectedIconName);
+    const selectedSvg = selectedIcon?.svgContent ?? (selectedIconName ? svgCache[selectedIconName] : undefined);
     const selectedSvgLoaded = selectedSvg !== undefined && selectedSvg.length > 0;
-    const selectedCategory = icons.find(i => i.name === selectedIconName)?.category;
-    const pillIcons = icons.slice(0, PILL_LIMIT);
+    const selectedCategory = selectedIcon?.category;
+    const fmt = FORMATS.find(f => f.id === selectedFormat)!;
+    const zoom = ZOOM(iconSize);
+    const drawn = iconSize * zoom;
+    const zoomLabel = Number.isInteger(zoom) ? String(zoom) : zoom.toFixed(1);
+    const viewBoxLabel = selectedSvgLoaded
+        ? extractViewBox(selectedSvg as string)
+            .split(/[\s,]+/)
+            .map(n => String(Math.round(Number(n) * 10) / 10))
+            .join(' ')
+        : '—';
+    // Ruler marks in icon pixels, positioned from the artboard centre; labels every 4 or 8 px.
+    const labelStep = iconSize <= 24 ? 4 : 8;
+    const tickStep = zoom >= 3 ? 1 : 2;
+    const rulerMarks = Array.from({ length: Math.floor(iconSize / tickStep) + 1 }, (_, j) => {
+        const i = j * tickStep;
+        return { i, at: i * zoom - drawn / 2, major: i % labelStep === 0, label: i % labelStep === 0 };
+    });
+    const stageSvg = selectedSvgLoaded ? sanitizeSvg(customizeSvg(selectedSvg as string, iconSize, colorTheme)) : '';
+    const swatch = (c: string) => (c === 'currentColor' ? 'hsl(var(--foreground))' : c);
 
-    const getCliCommand = () => {
-        if (!selectedIconName) return `pphat add-icon <name> -f ${selectedFormat}`;
-        return `pphat add-icon ${selectedIconName} -f ${selectedFormat}`;
-    };
+    const getCliCommand = () => `pphat add-icon ${selectedIconName || '<name>'} -f ${selectedFormat}`;
 
     const getCodeSnippet = () => {
         if (!selectedSvgLoaded) {
-            return selectedIconName
-                ? `// Loading ${selectedIconName}...`
-                : `// Loading registry...`;
+            return selectedIconName ? `// Loading ${selectedIconName}...` : `// Loading registry...`;
         }
         const raw = selectedSvg as string;
         const viewBox = extractViewBox(raw);
@@ -229,22 +328,17 @@ export function InteractivePlayground({
 
         // Raw SVG — patch the source directly (preserves everything)
         const patched = customizeSvg(raw, iconSize, colorTheme);
-        if (rotationAngle !== 0) {
-            return patched.replace(/<svg\b/, `<svg${rotateAttr}`);
-        }
-        return patched;
+        return rotationAngle !== 0 ? patched.replace(/<svg\b/, `<svg${rotateAttr}`) : patched;
     };
 
+    const codeSnippet = getCodeSnippet();
+    const lineCount = codeSnippet.split('\n').length;
+
     const getHighlightedCodeHtml = () => {
-        const raw = getCodeSnippet();
-        if (!raw) return "";
+        if (!codeSnippet) return "";
+        const escaped = codeSnippet.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-        const escaped = raw
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;");
-
-        // VS Code Dark+ Tokenizer
+        // VS Code Dark+ tokenizer
         const tokenRegex = /("[\s\S]*?"|'[\s\S]*?')|(&lt;\/?[a-zA-Z0-9_-]+)|(&gt;|\/&gt;)|(\b(?:import|from|export|const|default|function|return|template|ref)\b)|(\b(?:React|forwardRef|SVGProps|SVGSVGElement|displayName|[A-Z][a-zA-Z0-9]*Icon)\b)|(\b[a-zA-Z0-9_-]+=(?=(?:[^"]*"[^"]*")*[^"]*$))/g;
 
         return escaped.replace(tokenRegex, (match, str, tag, tagEnd, keyword, type, attr) => {
@@ -265,365 +359,407 @@ export function InteractivePlayground({
     };
 
     return (
-        <section className="relative py-4 md:py-6 pt-12 overflow-hidden bg-background">
-            {/* Blueprint grid backdrop — "workshop surface" */}
-            <div
-                aria-hidden
-                className="absolute inset-0 pointer-events-none -z-10 bg-[linear-gradient(hsl(var(--border))_1px,transparent_1px),linear-gradient(90deg,hsl(var(--border))_1px,transparent_1px)] bg-size-[48px_48px] opacity-40"
-            />
-            {/* Vignette to keep focus on the playground card */}
-            <div aria-hidden className="absolute inset-0 pointer-events-none -z-10 bg-[radial-gradient(ellipse_at_center,transparent_40%,hsl(var(--background))_85%)]" />
+        <section id="playground" className="relative py-16 md:py-24 border-b border-border/60">
             <div className="container mx-auto max-w-6xl px-4 sm:px-6">
-                <FramedContainer>
-                <div className="flex flex-col gap-4">
-                    {/* Section Header Title & Description */}
-                    <div className="relative flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
-                        <div className="flex flex-col gap-2 mt-10">
-                            {/* Title with Glowing Icon Container */}
-                            <div className="flex items-center gap-3">
-                                <div className="p-2.5 bg-primary/15 dark:bg-primary/10 rounded-none border border-primary/30 text-primary shadow-[0_0_20px_rgba(var(--primary),0.2)] backdrop-blur-md transition-transform duration-300 hover:scale-105">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="m18 16 4-4-4-4" />
-                                        <path d="m6 8-4 4 4 4" />
-                                        <path d="m14.5 4-5 16" />
-                                    </svg>
-                                </div>
-                                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                                    Icon <span className="text-transparent bg-clip-text bg-linear-to-r from-primary via-emerald-400 to-teal-300">Playground</span>
-                                </h2>
-                            </div>
-
-                            {/* Refined Description */}
-                            <p className="text-xs sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
-                                Customize vector dimensions, rotation angles, colors, and live presets in real-time. Export production-ready TSX, Vue, or raw SVG code directly to your codebase.
-                            </p>
-                        </div>
-
-                        {/* Right Side Quick Specs Summary Pill */}
-                        {/* <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-none bg-muted/40 border border-border/40 text-xs font-mono text-muted-foreground shrink-0 self-start md:self-end shadow-xs">
-                            <span className="flex items-center gap-1 text-foreground font-semibold">
-                                <span className="w-1.5 h-1.5 rounded-none bg-emerald-400 animate-pulse" />
-                                3 Formats
-                            </span>
-                            <span className="text-border">•</span>
-                            <span>8 Presets</span>
-                            <span className="text-border">•</span>
-                            <span>Instant CLI Copy</span>
-                        </div> */}
+                {/* Section header */}
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                    <div className="flex flex-col gap-3 max-w-xl">
+                        <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
+                            <span className="text-primary">{"//"}</span> playground
+                        </span>
+                        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.1] text-foreground">
+                            Tune an icon, take the code
+                        </h2>
+                        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                            Pick any icon from the registry, set its size, rotation and color, and copy a ready-to-use Next.js, Nuxt or SVG file.
+                        </p>
                     </div>
 
-                    {/* UNIFIED INTERACTIVE PLAYGROUND STAGE CARD */}
-                    <div className="w-full rounded-none glass-panel mt-10 border-border/5 flex flex-col overflow-hidden">
-
-                        {/* Window Header Bar with Edge-to-Edge Divider */}
-                        <div className="flex items-center justify-between px-4 sm:px-5 py-3">
-                            <div className="flex items-center gap-2.5">
-                                <span className="w-2.5 h-2.5 rounded-none bg-[#ff5f56]" />
-                                <span className="w-2.5 h-2.5 rounded-none bg-[#ffbd2e]" />
-                                <span className="w-2.5 h-2.5 rounded-none bg-[#27c93f]" />
-                                <span className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider ml-1">@pphatdev/registry</span>
-                            </div>
-                            <span className="text-[10px] font-mono text-muted-foreground bg-muted/60 px-2.5 py-0.5 rounded-none">v1.2.0 Playground</span>
+                    <dl className="grid grid-cols-2 border border-border bg-card/40 font-mono shrink-0">
+                        <div className="flex flex-col gap-1 px-4 py-3">
+                            <dt className="text-[9px] uppercase tracking-widest text-muted-foreground">registry</dt>
+                            <dd className="text-lg font-bold tabular-nums text-foreground min-w-10">
+                                {iconsLoading ? <span className="inline-block w-8 h-4 bg-muted animate-pulse align-middle" aria-label="loading" /> : icons.length}
+                            </dd>
                         </div>
+                        <div className="flex flex-col gap-1 px-4 py-3 border-l border-border">
+                            <dt className="text-[9px] uppercase tracking-widest text-muted-foreground">output</dt>
+                            <dd className="text-lg font-bold text-foreground">.{fmt.ext}</dd>
+                        </div>
+                    </dl>
+                </div>
 
-                        {/* 2-SIDE GRID LAYOUT (EQUAL HEIGHT STRETCH) */}
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch px-4 sm:px-5 py-4">
+            </div>
 
-                            {/* SIDE 1 (LEFT 6 COLS): ONLY FOR PREVIEW ICONS */}
-                            <div className="lg:col-span-6 flex flex-col justify-between gap-3.5 h-full">
-                                <div className="flex items-center justify-between h-8 border-b border-border/30 pb-2">
-                                    <span className="text-xs font-mono font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                                        <span className="w-2 h-2 rounded-none bg-primary" />
-                                        Vector Icon Preview
-                                    </span>
-                                    <span className="text-[10px] font-mono text-muted-foreground">Stage: <strong className="text-foreground">{iconSize}×{iconSize}px</strong></span>
-                                </div>
+            {/* Workbench: full width; the side padding clears the nav rails on wide screens */}
+            <div className="px-4 sm:px-6 dock:px-24">
+                <div className="relative border border-border bg-card/40">
+                    <Brackets size={12} inset={-1} />
 
-                                {/* Vector Asset Selector Row (real registry icons) */}
-                                <div className="flex items-center gap-1.5 p-1 overflow-x-auto scrollbar-none">
-                                    {iconsLoading && Array.from({ length: 6 }).map((_, i) => (
-                                        <div key={`sk-${i}`} className="h-7 w-20 rounded-none bg-muted/40 animate-pulse shrink-0" />
+                    {/* Title strip */}
+                    <div className="flex items-center gap-3 px-4 h-10 border-b border-border text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+                        <span className="text-foreground font-bold">workbench</span>
+                        <span className="text-muted-foreground/40">/</span>
+                        <span className="normal-case tracking-normal truncate">
+                            icons/{(selectedCategory ?? '…').toLowerCase()}/<span className="text-foreground">{selectedIconName || '…'}</span>
+                        </span>
+                        <span className="ml-auto hidden sm:flex items-center gap-1.5">
+                            <span className={`w-1.5 h-1.5 ${selectedSvgLoaded ? 'bg-primary' : 'bg-muted-foreground/50 animate-pulse'}`} />
+                            {selectedSvgLoaded ? 'ready' : 'loading'}
+                        </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)_280px] xl:grid-cols-[280px_minmax(0,1fr)_320px]">
+                        {/* ---------- Library ---------- */}
+                        <div className="flex flex-col border-b lg:border-b-0 lg:border-r border-border min-h-0">
+                            <label className="flex items-center gap-2 px-3 h-10 border-b border-border font-mono text-xs">
+                                <span className="text-muted-foreground select-none">/</span>
+                                <input
+                                    value={query}
+                                    onChange={e => setQuery(e.target.value)}
+                                    placeholder="search icons"
+                                    aria-label="Search icons"
+                                    className="flex-1 min-w-0 bg-transparent outline-none text-foreground placeholder:text-muted-foreground/60"
+                                />
+                                {query && (
+                                    <button onClick={() => setQuery('')} className="text-muted-foreground hover:text-foreground cursor-pointer" aria-label="Clear search">
+                                        ×
+                                    </button>
+                                )}
+                            </label>
+
+                            <ul className="flex lg:flex-col overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto lg:h-120 scrollbar-thin">
+                                {iconsLoading &&
+                                    Array.from({ length: 8 }).map((_, i) => (
+                                        <li key={i} className="flex items-center gap-2.5 px-3 h-9 shrink-0">
+                                            <span className="w-4 h-4 bg-muted animate-pulse" />
+                                            <span className="h-2.5 w-20 bg-muted animate-pulse" />
+                                        </li>
                                     ))}
-                                    {!iconsLoading && pillIcons.map(item => {
-                                        const isSelected = selectedIconName === item.name;
-                                        const pillSvg = item.svgContent ?? svgCache[item.name];
-                                        const pillReady = typeof pillSvg === 'string' && pillSvg.length > 0;
-                                        return (
+                                {!iconsLoading && listed.length === 0 && (
+                                    <li className="px-3 py-6 font-mono text-[11px] text-muted-foreground">no match for &ldquo;{query}&rdquo;</li>
+                                )}
+                                {listed.map(item => {
+                                    const active = item.name === selectedIconName;
+                                    const glyph = item.svgContent ?? svgCache[item.name];
+                                    return (
+                                        <li key={item.name} className="shrink-0">
                                             <button
-                                                key={item.name}
                                                 onClick={() => setSelectedIconName(item.name)}
+                                                aria-pressed={active}
                                                 title={item.name}
-                                                className={`px-2.5 py-1.5 rounded-none text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${isSelected
-                                                        ? 'bg-primary/10 text-primary border border-primary/30 font-bold shadow-xs scale-[1.02]'
-                                                        : 'bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted/70 border border-transparent'
-                                                    }`}
+                                                className={`relative w-full flex items-center gap-2.5 px-3 h-9 font-mono text-xs text-left transition-colors cursor-pointer ${active ? 'bg-muted/70 text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'}`}
                                             >
-                                                <span className={`shrink-0 inline-flex w-5 h-5 items-center justify-center ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}>
-                                                    {pillReady ? (
+                                                <span aria-hidden className={`absolute left-0 inset-y-0 w-0.5 ${active ? 'bg-foreground/70' : 'bg-transparent'}`} />
+                                                <span className="w-4 h-4 shrink-0 inline-flex items-center justify-center">
+                                                    {glyph ? (
                                                         <span
                                                             aria-hidden
-                                                            className="inline-flex items-center justify-center [&_svg]:w-5 [&_svg]:h-5"
-                                                            dangerouslySetInnerHTML={{
-                                                                __html: sanitizeSvg(customizeSvg(pillSvg as string, 20, 'currentColor')),
-                                                            }}
+                                                            className="inline-flex [&_svg]:w-4 [&_svg]:h-4"
+                                                            dangerouslySetInnerHTML={{ __html: sanitizeSvg(customizeSvg(glyph, 16, 'currentColor')) }}
                                                         />
                                                     ) : (
-                                                        <span aria-hidden className="w-2.5 h-2.5 rounded-none bg-current opacity-40" />
+                                                        <span aria-hidden className="w-2 h-2 bg-current opacity-30" />
                                                     )}
                                                 </span>
-                                                <span className="max-w-20 truncate">{item.name}</span>
+                                                <span className="flex-1 truncate">{item.name}</span>
+                                                <span className="hidden lg:inline text-[9px] uppercase tracking-widest text-muted-foreground/50">
+                                                    {item.category === 'Brands' ? 'br' : 'rg'}
+                                                </span>
                                             </button>
-                                        );
-                                    })}
-                                    {!iconsLoading && icons.length > PILL_LIMIT && (
-                                        <a
-                                            href="/icons"
-                                            className="px-2.5 py-1.5 rounded-none text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap bg-muted/40 hover:bg-muted/70 text-muted-foreground hover:text-foreground border border-transparent shrink-0"
-                                            title={`Browse all ${icons.length} icons`}
-                                        >
-                                            <span>+{icons.length - PILL_LIMIT} more →</span>
-                                        </a>
-                                    )}
-                                </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
 
-                                {/* Vector Artboard Viewport Canvas */}
-                                <div
-                                    className={`relative flex-1 min-h-75 rounded-none border border-border/70 flex flex-col items-center justify-center transition-all overflow-hidden ${canvasBg === 'dots'
-                                            ? 'bg-[radial-gradient(var(--border)_1.5px,transparent_1.5px)] bg-size-[16px_16px] bg-background'
-                                            : canvasBg === 'checker'
-                                                ? 'bg-[linear-gradient(45deg,#80808018_25%,transparent_25%),linear-gradient(-45deg,#80808018_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#80808018_75%),linear-gradient(-45deg,transparent_75%,#80808018_75%)] bg-size-[20px_20px] bg-background'
-                                                : 'bg-slate-950 dark:bg-code bg-[radial-gradient(#334155_1px,transparent_1px)] dark:bg-[radial-gradient(#1f293d_1px,transparent_1px)] bg-size-[20px_20px]'
-                                        }`}
-                                >
-                                    {/* Floating CAD/Checker Switcher */}
-                                    <div className="absolute top-2.5 left-3 z-10 flex items-center gap-1.5 bg-background/90 dark:bg-background/85 backdrop-blur-md px-2.5 py-1 rounded-none border border-border/60 shadow-sm">
-                                        <div className="inline-flex gap-1 rounded-none bg-muted/80 p-0.5">
-                                            {[
-                                                { id: 'cad', label: 'CAD' },
-                                                { id: 'checker', label: 'Checker' },
-                                            ].map(bg => (
-                                                <button
-                                                    key={bg.id}
-                                                    onClick={() => setCanvasBg(bg.id as 'dots' | 'checker' | 'cad')}
-                                                    className={`px-2.5 py-0.5 rounded-none text-[9px] font-mono transition-all cursor-pointer ${canvasBg === bg.id ? 'bg-background text-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground'
-                                                        }`}
-                                                >
-                                                    {bg.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    <div className="absolute top-2 right-2 w-2 h-2 rounded-none border border-primary bg-primary/20 shadow-xs" />
-                                    <div className="absolute bottom-2 left-2 w-2 h-2 rounded-none border border-primary bg-primary/20 shadow-xs" />
-                                    <div className="absolute bottom-2 right-2 w-2 h-2 rounded-none border border-primary bg-primary/20 shadow-xs" />
-
-                                    {/* Center Vector Graphic (real registry icon) */}
-                                    <div className="relative p-6 border border-primary/40 rounded-none bg-primary/10 dark:bg-primary/5 flex items-center justify-center transition-all duration-200 shadow-inner backdrop-blur-xs">
-                                        <div className="absolute -top-3 px-2 py-0.2 whitespace-nowrap rounded-none bg-primary text-primary-foreground font-mono text-[9px] font-bold shadow-xs">
-                                            {selectedIconName ? `${selectedIconName} · ${iconSize}px` : `${iconSize}px Asset`}
-                                        </div>
-                                        {selectedSvgLoaded ? (
-                                            <div
-                                                className="inline-flex items-center justify-center"
-                                                style={{
-                                                    color: colorTheme === 'currentColor' ? 'var(--foreground)' : colorTheme,
-                                                    width: iconSize,
-                                                    height: iconSize,
-                                                }}
-                                            >
-                                                <span
-                                                    aria-hidden
-                                                    className="inline-flex items-center justify-center [&_svg]:block"
-                                                    style={{
-                                                        width: iconSize,
-                                                        height: iconSize,
-                                                        transform: `rotate(${rotationAngle}deg)`,
-                                                        transformOrigin: 'center',
-                                                        transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                                                        willChange: 'transform',
-                                                        lineHeight: 0,
-                                                    }}
-                                                    dangerouslySetInnerHTML={{
-                                                        __html: sanitizeSvg(customizeSvg(selectedSvg as string, iconSize, colorTheme)),
-                                                    }}
-                                                />
-                                            </div>
-                                        ) : (
-                                            <div
-                                                role="status"
-                                                aria-label={selectedIconName ? `Loading ${selectedIconName}` : 'Loading registry'}
-                                                className="flex items-center justify-center"
-                                                style={{ width: iconSize, height: iconSize }}
-                                            >
-                                                <div aria-hidden="true" className="w-6 h-6 rounded-none border-2 border-primary/20 border-t-primary animate-spin" />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Bottom Status Overlay */}
-                                    <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-mono text-muted-foreground bg-background/95 dark:bg-background/90 px-3.5 py-1 rounded-none border border-border/60 backdrop-blur-md shadow-xs">
-                                        <span>Size: <strong className="text-foreground">{iconSize}px</strong></span>
-                                        <span>Rotate: <strong className="text-foreground">{rotationAngle}°</strong></span>
-                                    </div>
-                                </div>
+                            <div className="hidden lg:flex items-center justify-between px-3 h-9 mt-auto border-t border-border font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                                <span className="tabular-nums">
+                                    {Math.min(filtered.length, LIST_LIMIT)} / {filtered.length}
+                                </span>
+                                <a href="/icons" className="hover:text-foreground transition-colors">all icons →</a>
                             </div>
-
-                            {/* SIDE 2 (RIGHT 6 COLS): CONTROL AND GENERATED CODE */}
-                            <div className="lg:col-span-6 flex flex-col justify-between gap-3.5 h-full">
-                                <div className="flex flex-col gap-3.5">
-                                    <div className="flex items-center justify-between h-8 border-b border-border/30 pb-2">
-                                        <span className="text-xs font-mono font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                                            <span className="text-primary">⚡</span>
-                                            Controls & Code Output
-                                        </span>
-
-                                        {/* Component Format Switcher */}
-                                        <div className="inline-flex h-7 items-center justify-center rounded-none bg-muted/70 p-0.5 text-muted-foreground text-xs font-semibold">
-                                            {[
-                                                { id: 'nextjs', label: 'Next.js' },
-                                                { id: 'nuxtjs', label: 'NuxtJS' },
-                                                { id: 'svg', label: 'SVG' }
-                                            ].map(fmt => (
-                                                <button
-                                                    key={fmt.id}
-                                                    onClick={() => setSelectedFormat(fmt.id as 'nextjs' | 'nuxtjs' | 'svg')}
-                                                    className={`px-2.5 py-0.5 rounded-none text-[10px] font-mono transition-all cursor-pointer ${selectedFormat === fmt.id
-                                                            ? 'bg-background text-foreground shadow-xs font-bold'
-                                                            : 'hover:text-foreground'
-                                                        }`}
-                                                >
-                                                    {fmt.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    {/* CONTROLS ROW */}
-                                    <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-none bg-muted/30 border border-border/40 text-xs font-mono">
-                                        {/* Size Selector */}
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="text-[10px] font-bold text-muted-foreground uppercase">Size:</span>
-                                            <div className="inline-flex rounded-none bg-muted/70 p-0.5">
-                                                {[16, 24, 32, 48, 64].map(s => (
-                                                    <button
-                                                        key={s}
-                                                        onClick={() => setIconSize(s)}
-                                                        className={`px-2 py-0.5 rounded-none text-[10px] font-mono transition-all cursor-pointer ${iconSize === s ? 'bg-background text-foreground shadow-xs font-bold' : 'text-muted-foreground hover:text-foreground'
-                                                            }`}
-                                                    >
-                                                        {s}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        {/* Rotation Dial */}
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="text-[10px] font-bold text-muted-foreground uppercase">Rotate:</span>
-                                            <div className="inline-flex rounded-none bg-muted/70 p-0.5">
-                                                {[0, 90, 180, 270].map(deg => (
-                                                    <button
-                                                        key={deg}
-                                                        onClick={() => setRotationAngle(deg)}
-                                                        className={`px-2 py-0.5 rounded-none text-[10px] font-mono transition-all cursor-pointer ${rotationAngle === deg ? 'bg-background text-foreground shadow-xs font-bold' : 'text-muted-foreground hover:text-foreground'
-                                                            }`}
-                                                    >
-                                                        {deg}°
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        {/* Color Theme */}
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="text-[10px] font-bold text-muted-foreground uppercase">Color:</span>
-                                            <div className="flex items-center gap-1">
-                                                {['currentColor', '#10b981', '#38bdf8', '#f59e0b', '#ec4899', '#8b5cf6'].map(c => (
-                                                    <button
-                                                        key={c}
-                                                        onClick={() => setColorTheme(c)}
-                                                        className="group w-6 h-6 flex items-center justify-center rounded-none cursor-pointer"
-                                                        title={c}
-                                                        aria-label={`Color ${c === 'currentColor' ? 'current' : c}`}
-                                                        aria-pressed={colorTheme === c}
-                                                    >
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className={`block w-3.5 h-3.5 rounded-none transition-transform ${colorTheme === c ? 'scale-125 ring-2 ring-primary/60' : 'opacity-80 group-hover:opacity-100 group-hover:scale-110'}`}
-                                                            style={{ backgroundColor: c === 'currentColor' ? 'var(--foreground)' : c }}
-                                                        />
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Generated Code Inspector Box */}
-                                    <div className="relative flex-1 min-h-43.75 rounded-none border border-code-border bg-code text-zinc-200 font-mono text-xs overflow-hidden shadow-2xl flex flex-col">
-                                        <div className="flex items-center justify-between px-3.5 py-2 bg-code-header border-b border-code-border text-[10px] shrink-0">
-                                            <span className="text-zinc-300 font-mono font-medium flex items-center gap-1.5">
-                                                <span className="w-1.5 h-1.5 rounded-none bg-primary" />
-                                                {selectedIconName || 'icon'}.{selectedFormat === 'nextjs' ? 'tsx' : selectedFormat === 'nuxtjs' ? 'vue' : 'svg'}
-                                            </span>
-                                            <button
-                                                onClick={() => copyToClipboard(getCodeSnippet(), "playground-code")}
-                                                className="p-1.5 rounded-none bg-zinc-800/80 hover:bg-zinc-700/80 border border-zinc-700/60 text-zinc-300 hover:text-white transition-all cursor-pointer flex items-center justify-center shadow-xs active:scale-95"
-                                                title={copiedCommand === "playground-code" ? "Copied Code" : "Copy Code"}
-                                            >
-                                                {copiedCommand === "playground-code" ? (
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-400">
-                                                        <polyline points="20 6 9 17 4 12" />
-                                                    </svg>
-                                                ) : (
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                                                        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                                                    </svg>
-                                                )}
-                                            </button>
-                                        </div>
-
-                                        <pre
-                                            className="p-3.5 overflow-y-auto leading-relaxed select-text text-zinc-200 text-[11px] font-mono scrollbar-thin flex-1"
-                                            dangerouslySetInnerHTML={{ __html: getHighlightedCodeHtml() }}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* CLI Installer Terminal Box */}
-                                <div className="p-2 rounded-none bg-code border border-code-border text-zinc-200 font-mono text-xs flex items-center justify-between gap-2 shadow-2xl">
-                                    <div className="flex items-center gap-2 overflow-x-auto scrollbar-none px-1">
-                                        <span className="text-[#569cd6] font-bold select-none">$</span>
-                                        <code className="text-zinc-200 whitespace-nowrap font-bold select-all">
-                                            {getCliCommand()}
-                                        </code>
-                                    </div>
-                                    <button
-                                        onClick={() => copyToClipboard(getCliCommand(), "unified-stage-cli")}
-                                        className="p-2 rounded-none bg-primary text-primary-foreground hover:bg-primary/90 transition-all shrink-0 cursor-pointer shadow-xs active:scale-95 flex items-center justify-center"
-                                        title={copiedCommand === "unified-stage-cli" ? "Copied Command" : "Copy Command"}
-                                    >
-                                        {copiedCommand === "unified-stage-cli" ? (
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                <polyline points="20 6 9 17 4 12" />
-                                            </svg>
-                                        ) : (
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                                                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                                            </svg>
-                                        )}
-                                    </button>
-                                </div>
-                            </div>
-
                         </div>
 
+                        {/* ---------- Stage ---------- */}
+                        <div className="dark relative flex flex-col bg-code text-code-foreground min-h-120 lg:min-h-0 border-b lg:border-b-0 lg:border-r border-border">
+                            {/* stage toolbar */}
+                            <div className="flex items-center justify-between gap-3 px-3 h-10 border-b border-code-border font-mono text-[10px] uppercase tracking-widest text-code-muted">
+                                <span className="truncate">
+                                    stage · <span className="text-code-foreground tabular-nums">{zoomLabel}×</span>
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    <div className="flex border border-code-border">
+                                        {([
+                                            ['pixels', showPixels, setShowPixels],
+                                            ['keylines', showKeylines, setShowKeylines],
+                                        ] as const).map(([label, on, set], i) => (
+                                            <button
+                                                key={label}
+                                                onClick={() => set(!on)}
+                                                aria-pressed={on}
+                                                className={`flex items-center gap-1.5 px-2.5 h-6 cursor-pointer transition-colors ${i > 0 ? 'border-l border-code-border' : ''} ${on ? 'text-code-foreground' : 'hover:text-code-foreground'}`}
+                                            >
+                                                <span aria-hidden className={`w-1.5 h-1.5 border border-current ${on ? 'bg-current' : ''}`} />
+                                                {label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <div className="flex border border-code-border">
+                                        {(['cad', 'checker'] as const).map((bg, i) => (
+                                            <button
+                                                key={bg}
+                                                onClick={() => setCanvasBg(bg)}
+                                                aria-pressed={canvasBg === bg}
+                                                className={`px-2.5 h-6 cursor-pointer transition-colors ${i > 0 ? 'border-l border-code-border' : ''} ${canvasBg === bg ? 'bg-code-foreground text-code font-bold' : 'hover:text-code-foreground'}`}
+                                            >
+                                                {bg}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* canvas */}
+                            <div
+                                className={`relative flex-1 min-h-80 flex items-center justify-center overflow-hidden ${canvasBg === 'cad'
+                                    ? 'bg-[linear-gradient(hsl(var(--code-border)/0.45)_1px,transparent_1px),linear-gradient(90deg,hsl(var(--code-border)/0.45)_1px,transparent_1px)] bg-size-[24px_24px] bg-center'
+                                    : 'bg-[conic-gradient(#ffffff0d_25%,transparent_0_50%,#ffffff0d_0_75%,transparent_0)] bg-size-[20px_20px]'
+                                    }`}
+                            >
+                                {/* rulers: measure the artboard in icon pixels */}
+                                <div aria-hidden className="absolute top-0 inset-x-0 h-6 border-b border-code-border bg-code z-10">
+                                    <span className="absolute inset-y-0 bg-code-header" style={{ left: `calc(50% - ${drawn / 2}px)`, width: drawn }} />
+                                    {rulerMarks.map(m => (
+                                        <span key={m.i} className="absolute bottom-0" style={{ left: `calc(50% + ${m.at}px)` }}>
+                                            <span className={`absolute bottom-0 w-px ${m.major ? 'h-2.5 bg-code-muted' : 'h-1 bg-code-muted/50'}`} />
+                                            {m.label && <span className="absolute bottom-3 -translate-x-1/2 font-mono text-[9px] leading-none text-code-muted tabular-nums">{m.i}</span>}
+                                        </span>
+                                    ))}
+                                </div>
+                                <div aria-hidden className="absolute top-0 left-0 bottom-0 w-6 border-r border-code-border bg-code z-10">
+                                    <span className="absolute inset-x-0 bg-code-header" style={{ top: `calc(50% - ${drawn / 2}px)`, height: drawn }} />
+                                    {rulerMarks.map(m => (
+                                        <span key={m.i} className="absolute right-0" style={{ top: `calc(50% + ${m.at}px)` }}>
+                                            <span className={`absolute right-0 h-px ${m.major ? 'w-2.5 bg-code-muted' : 'w-1 bg-code-muted/50'}`} />
+                                            {m.label && <span className="absolute right-3 -translate-y-1/2 font-mono text-[9px] leading-none text-code-muted tabular-nums">{m.i}</span>}
+                                        </span>
+                                    ))}
+                                </div>
+                                <span aria-hidden className="absolute top-0 left-0 w-6 h-6 border-r border-b border-code-border bg-code z-20" />
+
+                                {/* crosshair through the artboard centre */}
+                                <div aria-hidden className="absolute left-6 right-0 top-1/2 border-t border-dashed border-code-border/80" />
+                                <div aria-hidden className="absolute top-6 bottom-0 left-1/2 border-l border-dashed border-code-border/80" />
+
+                                {/* corner HUD */}
+                                <dl aria-hidden className="absolute top-9 left-9 grid grid-cols-[auto_auto] gap-x-3 gap-y-1 font-mono text-[9px] uppercase tracking-widest text-code-muted">
+                                    <dt>viewbox</dt>
+                                    <dd className="normal-case tracking-normal text-code-foreground tabular-nums">{viewBoxLabel}</dd>
+                                    <dt>scale</dt>
+                                    <dd className="normal-case tracking-normal text-code-foreground tabular-nums">1px → {zoomLabel}px</dd>
+                                </dl>
+                                <dl aria-hidden className="absolute top-9 right-4 grid grid-cols-[auto_auto] gap-x-3 gap-y-1 font-mono text-[9px] uppercase tracking-widest text-code-muted text-right">
+                                    <dt>{(selectedCategory ?? '—').toLowerCase()}</dt>
+                                    <dd className="normal-case tracking-normal text-code-foreground truncate max-w-32">{selectedIconName || '—'}</dd>
+                                    <dt>rotate</dt>
+                                    <dd className="normal-case tracking-normal text-code-foreground tabular-nums">{rotationAngle}°</dd>
+                                </dl>
+
+                                {/* artboard */}
+                                <div className="relative" style={{ width: drawn, height: drawn }}>
+                                    <Brackets size={8} inset={-6} color="hsl(var(--code-muted))" />
+                                    <div aria-hidden className="absolute inset-0 border border-code-border bg-code/70" />
+
+                                    {/* pixel grid: one cell per real pixel */}
+                                    {showPixels && (
+                                        <div
+                                            aria-hidden
+                                            className="absolute inset-0 pointer-events-none"
+                                            style={{
+                                                backgroundImage:
+                                                    'linear-gradient(hsl(var(--code-muted) / 0.14) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--code-muted) / 0.14) 1px, transparent 1px)',
+                                                backgroundSize: `${zoom}px ${zoom}px`,
+                                            }}
+                                        />
+                                    )}
+
+                                    {/* keylines: circle, square, diagonals */}
+                                    {showKeylines && (
+                                        <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none" style={{ stroke: 'hsl(var(--code-muted) / 0.6)', fill: 'none' }}>
+                                            <circle cx="50" cy="50" r="41.5" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeDasharray="3 3" />
+                                            <rect x="12.5" y="12.5" width="75" height="75" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeDasharray="3 3" />
+                                            <path d="M0 0 L100 100 M100 0 L0 100" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                                        </svg>
+                                    )}
+
+                                    {selectedSvgLoaded ? (
+                                        <span
+                                            aria-hidden
+                                            className="absolute inset-0 flex items-center justify-center [&_svg]:block [&_svg]:w-full [&_svg]:h-full"
+                                            style={{
+                                                color: swatch(colorTheme),
+                                                transform: `rotate(${rotationAngle}deg)`,
+                                                transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                                            }}
+                                            dangerouslySetInnerHTML={{ __html: stageSvg }}
+                                        />
+                                    ) : (
+                                        <div role="status" aria-label={selectedIconName ? `Loading ${selectedIconName}` : 'Loading registry'} className="absolute inset-0 flex items-center justify-center">
+                                            <span aria-hidden className="w-5 h-5 border-2 border-code-border border-t-code-foreground animate-spin" />
+                                        </div>
+                                    )}
+
+                                    {/* size tag */}
+                                    <span aria-hidden className="absolute -bottom-6 left-1/2 -translate-x-1/2 font-mono text-[9px] text-code-muted tabular-nums whitespace-nowrap">
+                                        {iconSize} × {iconSize}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* previews: real sizes, then the icon on a light surface and inside UI */}
+                            <div className="grid grid-cols-[repeat(5,minmax(3.5rem,1fr))_minmax(4.5rem,1fr)_minmax(9rem,2fr)] overflow-x-auto scrollbar-none border-t border-code-border">
+                                {SIZES.map(s => {
+                                    const on = iconSize === s;
+                                    return (
+                                        <button
+                                            key={s}
+                                            onClick={() => setIconSize(s)}
+                                            aria-pressed={on}
+                                            title={`Use ${s}px`}
+                                            className={`relative flex items-center justify-center h-24 border-r border-code-border cursor-pointer transition-colors ${on ? 'bg-code-header' : 'hover:bg-code-header/50'}`}
+                                        >
+                                            {on && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-code-foreground/80" />}
+                                            <span className={`absolute top-1.5 left-2 font-mono text-[9px] tabular-nums ${on ? 'text-code-foreground' : 'text-code-muted'}`}>{s}</span>
+                                            <span className="flex items-center justify-center" style={{ color: swatch(colorTheme) }}>
+                                                <PreviewGlyph svg={selectedSvgLoaded ? (selectedSvg as string) : ''} size={s} color={colorTheme} rotate={rotationAngle} />
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                                <div className="relative flex items-center justify-center h-24 border-r border-code-border bg-[#f4f6f8]">
+                                    <span className="absolute top-1.5 left-2 font-mono text-[9px] uppercase tracking-widest text-slate-500">light</span>
+                                    <span className="flex items-center justify-center" style={{ color: colorTheme === 'currentColor' ? '#0f172a' : colorTheme }}>
+                                        <PreviewGlyph svg={selectedSvgLoaded ? (selectedSvg as string) : ''} size={24} color={colorTheme} rotate={rotationAngle} />
+                                    </span>
+                                </div>
+                                <div className="relative flex items-center justify-center h-24 px-3">
+                                    <span className="absolute top-1.5 left-2 font-mono text-[9px] uppercase tracking-widest text-code-muted">in ui</span>
+                                    <span className="flex items-center justify-center max-w-full">
+                                        <span className="inline-flex items-center gap-2 h-8 px-3 border border-code-border bg-code-header text-[11px] font-semibold text-code-foreground max-w-full">
+                                            <span className="shrink-0" style={{ color: swatch(colorTheme) }}>
+                                                <PreviewGlyph svg={selectedSvgLoaded ? (selectedSvg as string) : ''} size={16} color={colorTheme} rotate={rotationAngle} />
+                                            </span>
+                                            <span className="truncate capitalize">{selectedIconName || 'icon'}</span>
+                                        </span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* readout */}
+                            <div className="grid grid-cols-4 border-t border-code-border font-mono text-[10px] uppercase tracking-widest text-code-muted">
+                                {[
+                                    ['w', `${iconSize}`],
+                                    ['h', `${iconSize}`],
+                                    ['r', `${rotationAngle}°`],
+                                    ['fill', colorTheme === 'currentColor' ? 'current' : colorTheme],
+                                ].map(([k, v], i) => (
+                                    <div key={k} className={`flex items-center gap-1.5 px-3 h-8 ${i > 0 ? 'border-l border-code-border' : ''}`}>
+                                        <span>{k}</span>
+                                        <span className="ml-auto normal-case tracking-normal text-code-foreground tabular-nums truncate">{v}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* ---------- Inspector ---------- */}
+                        <div className="flex flex-col">
+                            <div className="px-4 h-10 flex items-center border-b border-border text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+                                inspector
+                            </div>
+                            <div className="flex flex-col gap-5 p-4">
+                                <div className="flex flex-col gap-2">
+                                    <FieldLabel n={1} label="size" value={`${iconSize}px`} />
+                                    <Segmented options={SIZES} value={iconSize} onChange={setIconSize} />
+                                </div>
+                                <div className="flex flex-col gap-2">
+                                    <FieldLabel n={2} label="rotate" value={`${rotationAngle}°`} />
+                                    <Segmented options={ANGLES} value={rotationAngle} onChange={setRotationAngle} render={d => `${d}°`} />
+                                </div>
+                                <div className="flex flex-col gap-2">
+                                    <FieldLabel n={3} label="color" value={colorTheme === 'currentColor' ? 'current' : colorTheme} />
+                                    <div className="grid grid-cols-6 border border-border">
+                                        {COLORS.map((c, i) => (
+                                            <button
+                                                key={c}
+                                                onClick={() => setColorTheme(c)}
+                                                title={c}
+                                                aria-label={`Color ${c === 'currentColor' ? 'current' : c}`}
+                                                aria-pressed={colorTheme === c}
+                                                className={`relative h-8 flex items-center justify-center cursor-pointer transition-colors ${i > 0 ? 'border-l border-border' : ''} ${colorTheme === c ? 'bg-muted/70' : 'hover:bg-muted/40'}`}
+                                            >
+                                                <span aria-hidden className="block w-3 h-3" style={{ backgroundColor: swatch(c) }} />
+                                                {colorTheme === c && <span aria-hidden className="absolute inset-x-1.5 bottom-0 h-0.5 bg-foreground/70" />}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="flex flex-col gap-2">
+                                    <FieldLabel n={4} label="format" value={`.${fmt.ext}`} />
+                                    <Segmented options={FORMATS.map(f => f.id)} value={selectedFormat} onChange={setSelectedFormat} render={id => FORMATS.find(f => f.id === id)!.label} />
+                                </div>
+                            </div>
+
+                            <div className="mt-auto flex items-center gap-2 px-4 h-10 border-t border-border font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                                <button
+                                    onClick={() => {
+                                        setIconSize(32);
+                                        setRotationAngle(0);
+                                        setColorTheme('currentColor');
+                                    }}
+                                    className="hover:text-foreground transition-colors cursor-pointer"
+                                >
+                                    reset
+                                </button>
+                                <span className="ml-auto normal-case tracking-normal">{selectedCategory ?? '—'}</span>
+                            </div>
+                        </div>
                     </div>
 
+                    {/* ---------- Output ---------- */}
+                    <div className="dark border-t border-border bg-code text-code-foreground">
+                        <div className="flex items-stretch h-9 border-b border-code-border font-mono text-[11px]">
+                            <span className="flex items-center gap-2 px-4 border-r border-code-border bg-code-header text-code-foreground">
+                                <span className="w-1.5 h-1.5 bg-code-muted" />
+                                {selectedIconName || 'icon'}.{fmt.ext}
+                            </span>
+                            <span className="flex items-center px-3 text-[10px] uppercase tracking-widest text-code-muted tabular-nums">{lineCount} lines</span>
+                            <button
+                                onClick={() => copyToClipboard(codeSnippet, 'playground-code')}
+                                className="ml-auto flex items-center gap-1.5 px-4 border-l border-code-border text-[10px] uppercase tracking-widest text-code-muted hover:text-code-foreground transition-colors cursor-pointer"
+                                title="Copy code"
+                            >
+                                {copiedCommand === 'playground-code' ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
+                                {copiedCommand === 'playground-code' ? 'copied' : 'copy'}
+                            </button>
+                        </div>
+                        <pre
+                            className="max-h-64 overflow-auto px-4 py-3.5 leading-relaxed text-[11px] font-mono text-code-foreground scrollbar-thin"
+                            dangerouslySetInnerHTML={{ __html: getHighlightedCodeHtml() }}
+                        />
+                        <div className="flex items-center gap-3 px-4 h-11 border-t border-code-border font-mono text-xs">
+                            <span className="text-code-muted select-none">$</span>
+                            <code className="flex-1 min-w-0 truncate select-all text-code-foreground">{getCliCommand()}</code>
+                            <button
+                                onClick={() => copyToClipboard(getCliCommand(), 'unified-stage-cli')}
+                                className="flex items-center justify-center w-8 h-8 border border-code-border text-code-muted hover:text-code-foreground hover:bg-code-header transition-colors cursor-pointer"
+                                title="Copy command"
+                                aria-label="Copy command"
+                            >
+                                {copiedCommand === 'unified-stage-cli' ? <CheckIcon /> : <CopyIcon />}
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                </FramedContainer>
             </div>
         </section>
     );
