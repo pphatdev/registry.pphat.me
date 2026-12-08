@@ -5,7 +5,7 @@ import { TechField } from "./TechField";
 /** The hero is always dark: the `dark` class scopes the dark theme tokens to this section. */
 export function HeroSection() {
     return (
-        <section className="dark isolate relative bg-background text-foreground pt-6 sm:pt-10 pb-16 sm:pb-20 md:pb-24 overflow-hidden dock:-mt-24 dock:min-h-svh dock:flex dock:flex-col dock:justify-center dock:pt-20 dock:pb-16">
+        <section id="hero" className="dark isolate relative bg-background text-foreground pt-6 sm:pt-10 pb-16 sm:pb-20 md:pb-24 overflow-hidden dock:-mt-24 dock:min-h-svh dock:flex dock:flex-col dock:justify-center dock:pt-20 dock:pb-16">
             {/* Backdrop: interactive blueprint HUD */}
             <div aria-hidden className="absolute inset-0 pointer-events-none -z-10 overflow-hidden select-none bg-background">
                 <TechField className="mask-[linear-gradient(to_bottom,black_70%,transparent)]" />
