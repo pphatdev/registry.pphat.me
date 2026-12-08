@@ -6,12 +6,15 @@ interface TerminalShowcaseProps {
     heroPkgManager: 'npm' | 'pnpm' | 'bun';
     copyToClipboard: (text: string, id: string) => void;
     copiedCommand: string | null;
+    /** Reports progress: the command being typed and how many have finished. */
+    onStepChange?: (currentIndex: number, completedCount: number) => void;
 }
 
 export function TerminalShowcase({
     heroPkgManager,
     copyToClipboard,
     copiedCommand,
+    onStepChange,
 }: TerminalShowcaseProps) {
     const terminalViewportRef = React.useRef<HTMLDivElement>(null);
 
@@ -36,6 +39,15 @@ export function TerminalShowcase({
     const [activeOptionIndex, setActiveOptionIndex] = useState<number>(0);
     const [selectOptionChecked, setSelectOptionChecked] = useState<boolean>(false);
     const [isTerminalPlaying, setIsTerminalPlaying] = useState<boolean>(true);
+
+    // Report progress to the parent (kept in a ref so the effect only reruns on progress)
+    const onStepChangeRef = React.useRef(onStepChange);
+    React.useEffect(() => {
+        onStepChangeRef.current = onStepChange;
+    }, [onStepChange]);
+    React.useEffect(() => {
+        onStepChangeRef.current?.(currentCmdIndex, completedStepCount);
+    }, [currentCmdIndex, completedStepCount]);
 
     React.useEffect(() => {
         if (terminalViewportRef.current) {

@@ -2,8 +2,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Home navbar docks at the bottom of the hero only where the hero fits one screen */
-@custom-variant dock (@media (min-width: 64rem) and (min-height: 42.5rem));
+/* Home: vertical nav rail on the left + full-screen hero, only where the rail fits beside the 72rem content */
+@custom-variant dock (@media (min-width: 82rem) and (min-height: 42.5rem));
 
 :root {
     color-scheme: light;
