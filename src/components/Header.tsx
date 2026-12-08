@@ -59,7 +59,7 @@ type Mode = "left" | "top" | "right";
 /** Home docks the nav on the left rail only while its `#hero` is on screen. */
 const LEFT_RAIL_PAGES = ["/"];
 /** Pages (and their sub-pages) that keep the nav on the left rail the whole way down. */
-const ALWAYS_LEFT_PAGES = ["/icons", "/docs"];
+const ALWAYS_LEFT_PAGES = ["/icons", "/docs", "/blog"];
 
 /** Home sections that park the nav on the right rail while they span the middle of the screen. */
 const RIGHT_RAIL_SECTIONS = ["playground", "faq", "footer"];
@@ -201,7 +201,7 @@ const PLACE: Record<Mode, string> = {
  * the icons counter-rotate to stay upright.
  * Into a rail: slide to that top corner, then swing down. Out of a rail: the same
  * steps backwards. On the right the menu links flip 180° instantly mid-swing.
- * Always dark (`dark` class) to match the hero.
+ * Follows the site theme, except over the home hero (always dark), where it takes the `dark` class.
  */
 export default function Header() {
     const pathname = usePathname();
@@ -215,6 +215,8 @@ export default function Header() {
     // An odd width would put half the bar (centering, rail placement) on a half pixel.
     const evenWidth = navWidth === null ? undefined : navWidth + (navWidth % 2);
     const { layout, fading } = useLayout(mode);
+    // The home hero is always dark; everywhere else the bar follows the light/dark theme.
+    const onDarkHero = isHome && mode === "left";
     const isActive = (l: (typeof links)[number]) => (l.exact ? pathname === l.href : pathname?.startsWith(l.href));
 
     // The pivot follows the last rail side, so it only changes while the bar is flat.
@@ -258,7 +260,7 @@ export default function Header() {
                     ref={navRef}
                     aria-label="Main"
                     style={evenWidth ? { minWidth: evenWidth } : undefined}
-                    className={`dark relative h-12 flex items-stretch whitespace-nowrap bg-card/85 text-foreground border border-border backdrop-blur-xl shadow-lg shadow-black/30 font-mono`}
+                    className={`${onDarkHero ? "dark" : ""} relative h-12 flex items-stretch whitespace-nowrap bg-card/95 text-foreground border border-border backdrop-blur-xl shadow-lg shadow-black/10 dark:shadow-black/30 transition-colors duration-300 font-mono`}
                 >
                     <Brackets size={8} inset={-1} />
 

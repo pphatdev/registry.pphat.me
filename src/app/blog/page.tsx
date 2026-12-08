@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import BlogCard from "@/components/BlogCard";
-import CategoryFilter from "@/components/CategoryFilter";
+import { BlogTabs, FeaturedPost, LogRule, PostLog } from "@/components/BlogLog";
+import BlogHeader from "@/components/BlogHeader";
+import registryPkg from "@pphatdev/registry/package.json";
 import { getAllPosts, getAllCategories } from "@/lib/blog";
 
 export const dynamic = "force-static";
@@ -38,35 +39,37 @@ export const metadata: Metadata = {
 export default function BlogIndexPage() {
     const posts = getAllPosts();
     const categories = getAllCategories();
+    const [latest, ...rest] = posts;
+    const releases = posts.filter(p => p.category === "release").length;
 
     return (
-        <div className="animate-[fade-up_0.5s_forwards]">
-            <header className="mb-10">
-                <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground mb-3">
-                    <span>Blog</span>
-                    <span>/</span>
-                    <span className="text-foreground font-bold">All posts</span>
-                </div>
-                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3 text-foreground">
-                    Release notes &amp; updates
-                </h1>
-                <p className="text-muted-foreground max-w-2xl leading-relaxed">
-                    Everything new in <code className="font-mono text-foreground font-bold">@pphatdev/registry</code> — CLI releases, workflow guides, and roadmap notes.
-                </p>
-            </header>
+        <div className="animate-[fade-up_0.5s_both] pb-16">
+            <BlogHeader
+                label="log"
+                title="Release notes & updates"
+                intro={<>Everything new in <code className="px-1.5 py-0.5 border border-border bg-muted/50 font-mono text-[0.85em] text-foreground">@pphatdev/registry</code>: CLI releases, workflow guides and roadmap notes.</>}
+                readouts={[
+                    ["entries", String(posts.length)],
+                    ["releases", String(releases)],
+                    ["current", `v${registryPkg.version}`],
+                    ["updated", latest?.date ?? "-"],
+                ]}
+            />
 
-            <CategoryFilter categories={categories} totalCount={posts.length} />
+            <BlogTabs categories={categories} total={posts.length} />
 
             {posts.length === 0 ? (
-                <div className="p-8 text-center rounded-none border border-dashed border-border/60 bg-muted/20 text-muted-foreground text-sm font-mono">
-                    No posts yet. Check back soon.
-                </div>
+                <div className="p-8 text-center border border-dashed border-border text-muted-foreground text-sm font-mono">No posts yet. Check back soon.</div>
             ) : (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {posts.map((post) => (
-                        <BlogCard key={post.slug} post={post} />
-                    ))}
-                </div>
+                <>
+                    <FeaturedPost post={latest} />
+                    {rest.length > 0 && (
+                        <>
+                            <LogRule label="earlier" count={rest.length} />
+                            <PostLog posts={rest} startIndex={1} />
+                        </>
+                    )}
+                </>
             )}
         </div>
     );
