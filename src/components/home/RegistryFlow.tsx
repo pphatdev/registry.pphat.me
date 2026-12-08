@@ -52,6 +52,7 @@ type Payload = {
     preview: Line[];
 };
 
+/** Batch 1: one payload per repo, in row order (01 → 02 → 03). */
 const PAYLOADS: Payload[] = [
     {
         kind: "icon",
@@ -78,18 +79,6 @@ const PAYLOADS: Payload[] = [
         ],
     },
     {
-        kind: "icon",
-        source: "nuxt.svg",
-        cmd: "pphat add icon nuxt -f nuxtjs",
-        transform: "svg → vue",
-        output: "components/icons/nuxt.vue",
-        preview: [
-            [["<template>", "t"]],
-            [["  <svg ", "t"], ["viewBox", "a"], ["=", "p"], ['"0 0 24 24"', "s"], [" …/>", "t"]],
-            [["</template>", "t"]],
-        ],
-    },
-    {
         kind: "skill",
         source: "SKILL.md",
         cmd: "pphat add skill pphatdev/skills",
@@ -113,6 +102,46 @@ const TONE: Record<Tone, string> = {
     c: "text-code-muted",
 };
 
+/** Batch 2: new items from the same three rows, fetched after batch 1 scrolls away. */
+const PAYLOADS_2: Payload[] = [
+    {
+        kind: "icon",
+        source: "github.svg",
+        cmd: "pphat add icon github -f nuxtjs",
+        transform: "svg → vue",
+        output: "components/icons/github.vue",
+        preview: [
+            [["<template>", "t"]],
+            [["  <svg ", "t"], ["viewBox", "a"], ["=", "p"], ['"0 0 24 24"', "s"], [" …/>", "t"]],
+            [["</template>", "t"]],
+        ],
+    },
+    {
+        kind: "component",
+        source: "card.tsx",
+        cmd: "pphat add component card",
+        transform: "theme tokens",
+        output: "components/ui/card.tsx",
+        preview: [
+            [["export function ", "k"], ["Card", "f"], ["({ children }) {", "p"]],
+            [["  return ", "k"], ["<div ", "t"], ["className", "a"], ["={", "p"], ["cn", "f"], ["(…)}", "p"], [">…</div>", "t"]],
+            [["}", "p"]],
+        ],
+    },
+    {
+        kind: "skill",
+        source: "SKILL.md",
+        cmd: "pphat add skill your-org/skills",
+        transform: "sha-256 → lock",
+        output: ".agent/skills/release-notes/SKILL.md",
+        preview: [
+            [["---", "c"]],
+            [["name", "a"], [": ", "p"], ["release-notes", "s"]],
+            [["---", "c"]],
+        ],
+    },
+];
+
 type Repo = {
     kind: Kind;
     name: string;
@@ -121,11 +150,33 @@ type Repo = {
     owners?: string[];
 };
 
-const REPOS: Repo[] = [
-    { kind: "icon", name: "pphatdev/icons", meta: "svg" },
-    { kind: "component", name: "pphatdev/components", meta: "tsx · vue" },
-    { kind: "skill", name: "skills", meta: "SKILL.md · any repo", owners: ["pphatdev", "vercel-labs", "your-org"] },
+/**
+ * The demo runs in batches: three rows (one per repo), each fetched in turn. When the
+ * third finishes, the rows slide up and out and the next batch's items slide in.
+ * Each row's second line names the item, so a new batch reads as new items.
+ */
+const BATCHES: { repos: Repo[]; payloads: Payload[] }[] = [
+    {
+        payloads: PAYLOADS,
+        repos: [
+            { kind: "icon", name: "pphatdev/icons", meta: "react.svg · svg" },
+            { kind: "component", name: "pphatdev/components", meta: "button · tsx · vue" },
+            { kind: "skill", name: "skills", meta: "security-audit · SKILL.md", owners: ["pphatdev", "vercel-labs", "your-org"] },
+        ],
+    },
+    {
+        payloads: PAYLOADS_2,
+        repos: [
+            { kind: "icon", name: "pphatdev/icons", meta: "github.svg · svg" },
+            { kind: "component", name: "pphatdev/components", meta: "card · tsx · vue" },
+            { kind: "skill", name: "skills", meta: "release-notes · SKILL.md", owners: ["your-org", "pphatdev", "vercel-labs"] },
+        ],
+    },
 ];
+/** Rows are the same three kinds in every batch (used for the fan-in path colours). */
+const REPOS = BATCHES[0].repos;
+/** Time for the finished rows to slide up and out before the next batch slides in. */
+const SHIFT_MS = 650;
 
 /** Cycles through `owners` every ~2s while idle; pinned to the first while active. */
 function RepoName({ repo, active }: { repo: Repo; active: boolean }) {
@@ -151,28 +202,18 @@ function RepoName({ repo, active }: { repo: Repo; active: boolean }) {
 }
 
 /** Per-kind colour classes (written out in full so Tailwind can see them). */
+/** One accent for every payload: the active repo, path, packet and file all use sky. */
+const ACCENT = {
+    text: "text-sky-600 dark:text-sky-400",
+    soft: "bg-sky-400/10 border-sky-400/40",
+    chip: "bg-sky-400/15",
+    badge: "bg-sky-500 text-white dark:bg-sky-400 dark:text-slate-950",
+    hex: "#38bdf8",
+};
 const KIND = {
-    icon: {
-        text: "text-violet-600 dark:text-violet-400",
-        soft: "bg-violet-400/10 border-violet-400/40",
-        chip: "bg-violet-400/15",
-        badge: "bg-violet-500 text-white dark:bg-violet-400 dark:text-slate-950",
-        hex: "#a78bfa",
-    },
-    component: {
-        text: "text-sky-600 dark:text-sky-400",
-        soft: "bg-sky-400/10 border-sky-400/40",
-        chip: "bg-sky-400/15",
-        badge: "bg-sky-500 text-white dark:bg-sky-400 dark:text-slate-950",
-        hex: "#38bdf8",
-    },
-    skill: {
-        text: "text-amber-600 dark:text-amber-400",
-        soft: "bg-amber-400/10 border-amber-400/40",
-        chip: "bg-amber-400/15",
-        badge: "bg-amber-500 text-white dark:bg-amber-400 dark:text-slate-950",
-        hex: "#fbbf24",
-    },
+    icon: ACCENT,
+    component: ACCENT,
+    skill: ACCENT,
 } satisfies Record<Kind, { text: string; soft: string; chip: string; badge: string; hex: string }>;
 
 /** Simulated fetch latency per payload (ms), for the request log. */
@@ -237,15 +278,19 @@ const CheckIcon = () => (
 /* Shared pieces                                                       */
 /* ------------------------------------------------------------------ */
 
-type StepState = "pending" | "running" | "done";
+/**
+ * pending: not reached · running: working now · active / done: finished (both keep the highlight).
+ * Steps light up in order 1 → 2 → 3 and stay lit until the next round starts.
+ */
+type StepState = "pending" | "running" | "active" | "done";
 
 function stepStates(phase: Phase): [StepState, StepState, StepState] {
     switch (phase) {
         case "fetch": return ["running", "pending", "pending"];
-        case "toRegistry": return ["done", "pending", "pending"];
+        case "toRegistry": return ["active", "pending", "pending"];
         case "transform": return ["done", "running", "pending"];
         case "toMachine": return ["done", "done", "running"];
-        case "write": return ["done", "done", "done"];
+        case "write": return ["done", "done", "active"];
     }
 }
 
@@ -267,11 +312,16 @@ function SignalBars() {
     );
 }
 
-function RepoRow({ repo, index, active, phase }: { repo: Repo; index: number; active: boolean; phase: Phase }) {
+/**
+ * One repo in the cloud card. `active`: being fetched now (brackets + GET/200 badge).
+ * `done`: already fetched this round, so it keeps the highlight until the round resets.
+ */
+function RepoRow({ repo, index, active, done = false, phase }: { repo: Repo; index: number; active: boolean; done?: boolean; phase: Phase }) {
     const k = KIND[repo.kind];
+    const lit = active || done;
     return (
         <div
-            className={`relative flex items-center gap-2 h-11 pl-2 pr-2.5 border transition-colors duration-300 ${active ? k.soft : "border-zinc-600/50 bg-zinc-700/40"}`}
+            className={`relative flex items-center gap-2 h-11 pl-2 pr-2.5 border transition-colors duration-300 ${lit ? k.soft : "border-zinc-600/50 bg-zinc-700/40"}`}
         >
             {active && <Brackets color={k.hex} size={7} inset={-3} />}
             {/* scan line while fetching */}
@@ -280,27 +330,30 @@ function RepoRow({ repo, index, active, phase }: { repo: Repo; index: number; ac
                     <span className="absolute inset-y-0 -left-1/2 w-1/2 bg-linear-to-r from-transparent via-white/10 to-transparent animate-[shimmer_0.9s_ease-in-out] motion-reduce:hidden" />
                 </span>
             )}
-            <span className={`w-4 shrink-0 text-[9px] font-mono tabular-nums ${active ? k.text : "text-muted-foreground/60"}`}>
+            <span className={`w-4 shrink-0 text-[9px] font-mono tabular-nums ${lit ? k.text : "text-muted-foreground/60"}`}>
                 {String(index + 1).padStart(2, "0")}
             </span>
             <span
-                className={`flex items-center justify-center w-6 h-6 shrink-0 border transition-colors duration-300 ${active ? `${k.chip} ${k.text} border-current/30` : "bg-muted/60 text-muted-foreground border-border/50"}`}
+                className={`flex items-center justify-center w-6 h-6 shrink-0 border transition-colors duration-300 ${lit ? `${k.chip} ${k.text} border-current/30` : "bg-muted/60 text-muted-foreground border-border/50"}`}
             >
                 <KindIcon kind={repo.kind} size={12} />
             </span>
             <div className="flex flex-col min-w-0 leading-tight">
-                <span className={`text-[11px] font-mono font-semibold truncate ${active ? "text-foreground" : "text-muted-foreground"}`}>
+                <span className={`text-[11px] font-mono font-semibold truncate ${lit ? "text-foreground" : "text-muted-foreground"}`}>
                     <RepoName repo={repo} active={active} />
                 </span>
                 <span className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground/70 truncate">{repo.meta}</span>
             </div>
-            {repo.owners && !active && (
+            {repo.owners && !lit && (
                 <span className="ml-auto shrink-0 text-[9px] font-mono text-muted-foreground/80">[community]</span>
             )}
             {active && (
                 <span className={`ml-auto shrink-0 px-1.5 py-px text-[9px] font-mono font-bold tracking-wider ${k.badge}`}>
                     {phase === "fetch" ? "GET" : "200"}
                 </span>
+            )}
+            {done && (
+                <span className={`ml-auto shrink-0 px-1.5 py-px text-[9px] font-mono font-bold tracking-wider border border-current/40 ${k.text}`}>200</span>
             )}
         </div>
     );
@@ -331,8 +384,8 @@ function CloudBar() {
 
 /** Decorative latency histogram; the newest bar is the current fetch. */
 const LATENCY_HISTORY = [44, 31, 58, 40, 36, 62, 47, 33, 51, 39, 45, 57, 35, 49, 42, 60];
-function LatencyStrip({ payloadIndex, phase }: { payloadIndex: number; phase: Phase }) {
-    const kind = PAYLOADS[payloadIndex].kind;
+function LatencyStrip({ payloads, payloadIndex, phase }: { payloads: Payload[]; payloadIndex: number; phase: Phase }) {
+    const kind = payloads[payloadIndex].kind;
     const ms = FETCH_MS[payloadIndex % FETCH_MS.length];
     const shift = payloadIndex * 3;
     const bars = Array.from({ length: 15 }, (_, i) => LATENCY_HISTORY[(i + shift) % LATENCY_HISTORY.length]);
@@ -357,8 +410,8 @@ function LatencyStrip({ payloadIndex, phase }: { payloadIndex: number; phase: Ph
 }
 
 /** Live request log: one line per fetch this loop, newest last. */
-function RequestLog({ payloadIndex, phase }: { payloadIndex: number; phase: Phase }) {
-    const lines = PAYLOADS.slice(0, payloadIndex + 1).map((p, i) => ({
+function RequestLog({ payloads, payloadIndex, phase }: { payloads: Payload[]; payloadIndex: number; phase: Phase }) {
+    const lines = payloads.slice(0, payloadIndex + 1).map((p, i) => ({
         p,
         ms: FETCH_MS[i % FETCH_MS.length],
         pending: i === payloadIndex && phase === "fetch",
@@ -566,9 +619,9 @@ function CommandCard({ payload, phase }: { payload: Payload; phase: Phase }) {
             {/* pipeline */}
             <div className="flex items-stretch gap-0 px-3">
                 <Stage index={1} state={s1} color={kind.hex}>fetch</Stage>
-                <StageLink lit={s1 === "done"} color={kind.hex} />
+                <StageLink lit={s1 === "done" || s1 === "active"} color={kind.hex} />
                 <Stage index={2} state={s2} color={kind.hex} wide>{payload.transform}</Stage>
-                <StageLink lit={s2 === "done"} color={kind.hex} />
+                <StageLink lit={s2 === "done" || s2 === "active"} color={kind.hex} />
                 <Stage index={3} state={s3} color={kind.hex}>write</Stage>
             </div>
 
@@ -591,10 +644,11 @@ function CommandCard({ payload, phase }: { payload: Payload; phase: Phase }) {
 
 function Stage({ index, state, color, wide = false, children }: { index: number; state: StepState; color: string; wide?: boolean; children: React.ReactNode }) {
     const running = state === "running";
-    const done = state === "done";
+    // Finished steps keep the highlight, so the pipeline fills up 1 → 1+2 → 1+2+3, then resets next round.
+    const done = state === "done" || state === "active";
     return (
         <div
-            className={`relative ${wide ? "flex-[1.6]" : "flex-1"} min-w-0 flex items-center gap-1.5 h-7 px-2 border text-[10px] overflow-hidden transition-colors duration-300 ${done ? "text-code-foreground" : running ? "text-code-foreground" : "border-dashed border-code-border text-code-muted"}`}
+            className={`relative ${wide ? "flex-[1.6]" : "flex-1"} min-w-0 flex items-center gap-1.5 h-7 px-2 border text-[10px] overflow-hidden transition-colors duration-300 ${done || running ? "text-code-foreground" : "border-dashed border-code-border text-code-muted"}`}
             style={done ? { borderColor: color, backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)` } : running ? { borderColor: color } : undefined}
         >
             {running && (
@@ -689,11 +743,11 @@ function ActivityBar({ changes }: { changes: number }) {
     );
 }
 
-function MachineWindow({ payloadIndex, phase }: { payloadIndex: number; phase: Phase }) {
+function MachineWindow({ payloads, payloadIndex, phase }: { payloads: Payload[]; payloadIndex: number; phase: Phase }) {
     const landedCount = payloadIndex + (phase === "write" ? 1 : 0);
-    const latest = landedCount > 0 ? PAYLOADS[landedCount - 1] : null;
+    const latest = landedCount > 0 ? payloads[landedCount - 1] : null;
     const writing = phase === "write";
-    const incoming = phase === "toMachine" || phase === "write" ? PAYLOADS[payloadIndex] : null;
+    const incoming = phase === "toMachine" || phase === "write" ? payloads[payloadIndex] : null;
     const latestName = latest ? fileOf(latest.output) : "";
     const lang = latest ? (FILE_ICON[extOf(latestName)]?.lang ?? "Plain Text") : "Plain Text";
 
@@ -728,7 +782,7 @@ function MachineWindow({ payloadIndex, phase }: { payloadIndex: number; phase: P
                             <Chevron open /> my-app
                         </div>
                         <div className="flex flex-col">
-                            {PAYLOADS.map((p, i) => {
+                            {payloads.map((p, i) => {
                                 const landed = i < landedCount;
                                 const isNew = writing && i === landedCount - 1;
                                 const isTarget = incoming === p;
@@ -870,7 +924,9 @@ function Ambient({ path, delay, dur = 2.8, color }: { path: string; delay: numbe
 export function RegistryFlow() {
     const rootRef = useRef<HTMLDivElement>(null);
     const svgRef = useRef<SVGSVGElement>(null);
+    const [batch, setBatch] = useState(0);
     const [payloadIndex, setPayloadIndex] = useState(0);
+    const [shifting, setShifting] = useState(false);
     const [phaseIndex, setPhaseIndex] = useState(0);
     const [visible, setVisible] = useState(true);
 
@@ -887,25 +943,37 @@ export function RegistryFlow() {
         return () => io.disconnect();
     }, []);
 
-    // Phase state machine.
+    // Phase state machine: phases → next row → (after row 3) shift to the next batch.
     useEffect(() => {
         if (!visible) return;
+        if (shifting) {
+            const t = setTimeout(() => {
+                setShifting(false);
+                setPhaseIndex(0);
+                setPayloadIndex(0);
+                setBatch((batch + 1) % BATCHES.length);
+            }, SHIFT_MS);
+            return () => clearTimeout(t);
+        }
         const t = setTimeout(() => {
             if (phaseIndex < PHASES.length - 1) {
                 setPhaseIndex(phaseIndex + 1);
-            } else {
+            } else if (payloadIndex < BATCHES[batch].payloads.length - 1) {
                 setPhaseIndex(0);
-                setPayloadIndex((payloadIndex + 1) % PAYLOADS.length);
+                setPayloadIndex(payloadIndex + 1);
+            } else {
+                setShifting(true);
             }
         }, PHASE_MS[PHASES[phaseIndex]]);
         return () => clearTimeout(t);
-    }, [phaseIndex, payloadIndex, visible]);
+    }, [phaseIndex, payloadIndex, batch, shifting, visible]);
 
     const phase = PHASES[phaseIndex];
-    const payload = PAYLOADS[payloadIndex];
-    const activeRow = REPOS.findIndex((r) => r.kind === payload.kind);
+    const { payloads, repos } = BATCHES[batch];
+    const payload = payloads[payloadIndex];
+    const activeRow = repos.findIndex((r) => r.kind === payload.kind);
     const outputName = fileOf(payload.output);
-    const cycleKey = `${payloadIndex}-${phase}`;
+    const cycleKey = `${batch}-${payloadIndex}-${phase}`;
     const color = KIND[payload.kind].hex;
 
     const inActive = phase === "fetch" || phase === "toRegistry";
@@ -929,18 +997,25 @@ export function RegistryFlow() {
                     <CloudBar />
                     {/* repo rows are positioned on the stage (to line up with the paths) */}
                     <div className="relative mt-auto flex flex-col gap-2.5 pb-2.5">
-                        <LatencyStrip payloadIndex={payloadIndex} phase={phase} />
-                        <div className="px-2.5"><RequestLog payloadIndex={payloadIndex} phase={phase} /></div>
+                        <LatencyStrip payloads={payloads} payloadIndex={payloadIndex} phase={phase} />
+                        <div className="px-2.5"><RequestLog payloads={payloads} payloadIndex={payloadIndex} phase={phase} /></div>
                     </div>
                 </div>
-                {REPOS.map((repo, i) => (
+                {repos.map((repo, i) => (
                     <div
-                        key={repo.name}
+                        key={i}
                         className="absolute -translate-y-1/2 z-10"
                         style={{ left: px(CLOUD.x + 10), width: px(CLOUD.w - 20), top: py(ROW_Y[i]) }}
                     >
-                        <div className="animate-fade-up motion-reduce:animate-none" style={enter(120 + i * 80)}>
-                            <RepoRow repo={repo} index={i} active={i === activeRow} phase={phase} />
+                        {/* shift: finished rows slide up and fade, one after another (snaps back without a transition) */}
+                        <div
+                            className={shifting ? "transition-[translate,opacity] duration-500 ease-in motion-reduce:transition-none -translate-y-6 opacity-0" : ""}
+                            style={{ transitionDelay: shifting ? `${i * 70}ms` : "0ms" }}
+                        >
+                            {/* new batch: rows rise in from below (re-mounted per batch) */}
+                            <div key={batch} className={`${batch === 0 ? "animate-fade-up" : "animate-[row-rise_0.55s_cubic-bezier(0.16,1,0.3,1)]"} motion-reduce:animate-none`} style={enter((batch === 0 ? 120 : 0) + i * 80)}>
+                                <RepoRow repo={repo} index={i} active={!shifting && i === activeRow} done={shifting || i < activeRow} phase={phase} />
+                            </div>
                         </div>
                     </div>
                 ))}
@@ -950,7 +1025,7 @@ export function RegistryFlow() {
                     className="absolute animate-fade-up motion-reduce:animate-none"
                     style={{ left: px(MACHINE.x), top: py(MACHINE.y), width: px(MACHINE.w), height: py(MACHINE.h), ...enter(300) }}
                 >
-                    <MachineWindow payloadIndex={payloadIndex} phase={phase} />
+                    <MachineWindow payloads={payloads} payloadIndex={payloadIndex} phase={phase} />
                 </div>
 
                 {/* Paths + particles */}
@@ -994,7 +1069,7 @@ export function RegistryFlow() {
                                         <Ambient path={d} delay={1} dur={1.5} color={KIND[REPOS[i].kind].hex} />
                                     </>
                                 )}
-                                <circle cx={CLOUD.x + CLOUD.w} cy={y} r="4" style={{ fill: i === activeRow ? KIND[REPOS[i].kind].hex : "hsl(var(--border))", transition: "fill 0.5s" }} />
+                                <circle cx={CLOUD.x + CLOUD.w} cy={y} r="4" style={{ fill: i <= activeRow ? KIND[REPOS[i].kind].hex : "hsl(var(--border))", transition: "fill 0.5s" }} />
                             </g>
                         );
                     })}
@@ -1037,11 +1112,19 @@ export function RegistryFlow() {
                     <Brackets size={12} inset={-1} />
                     <CloudBar />
                     <div className="relative flex flex-col gap-2.5 p-2.5">
-                        {REPOS.map((repo, i) => (
-                            <RepoRow key={repo.name} repo={repo} index={i} active={i === activeRow} phase={phase} />
+                        {repos.map((repo, i) => (
+                            <div
+                                key={i}
+                                className={shifting ? "transition-[translate,opacity] duration-500 ease-in motion-reduce:transition-none -translate-y-6 opacity-0" : ""}
+                                style={{ transitionDelay: shifting ? `${i * 70}ms` : "0ms" }}
+                            >
+                                <div key={batch} className={`${batch === 0 ? "animate-fade-up" : "animate-[row-rise_0.55s_cubic-bezier(0.16,1,0.3,1)]"} motion-reduce:animate-none`} style={enter(i * 80)}>
+                                    <RepoRow repo={repo} index={i} active={!shifting && i === activeRow} done={shifting || i < activeRow} phase={phase} />
+                                </div>
+                            </div>
                         ))}
-                        <div className="-mx-2.5"><LatencyStrip payloadIndex={payloadIndex} phase={phase} /></div>
-                        <RequestLog payloadIndex={payloadIndex} phase={phase} />
+                        <div className="-mx-2.5"><LatencyStrip payloads={payloads} payloadIndex={payloadIndex} phase={phase} /></div>
+                        <RequestLog payloads={payloads} payloadIndex={payloadIndex} phase={phase} />
                     </div>
                 </div>
                 <VBeam active={phase === "toRegistry"} label={payload.source} cycleKey={cycleKey} color={color} />
@@ -1051,7 +1134,7 @@ export function RegistryFlow() {
                 </div>
                 <VBeam active={phase === "toMachine"} label={outputName} cycleKey={cycleKey} color={color} />
                 <div className="w-full max-w-sm h-115">
-                    <MachineWindow payloadIndex={payloadIndex} phase={phase} />
+                    <MachineWindow payloads={payloads} payloadIndex={payloadIndex} phase={phase} />
                 </div>
             </div>
         </figure>
