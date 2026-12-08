@@ -101,6 +101,13 @@ The home Playground section (`id="playground"`) uses the same tech style as Quic
 
 ---
 
+## 📘 5b. FAQ as a Technology Handbook (`FaqSection.tsx`)
+
+The home FAQ (`id="faq"`) reads like a technical manual, in the same square, hairline, mono-label style as the other home sections, with almost no brand green.
+- **Side rulers (`SideRulers.tsx`)**: the same numbered rulers as the hero backdrop run down both side edges: a tick every 24px, and every 96px a longer tick with a 4-digit pixel label (`0096`, `0192`, …), all in `--muted-foreground` at 30%. Labels hide below `md`. The component is reusable in any `relative` section.
+- **Left, sticky on desktop (`lg:top-24`)**: a `// handbook` label, the h2 "The registry handbook", and a short intro. Below it, a bracketed **contents** panel lists each entry as `01 Install ······ setup` (number, short title, dotted leader, category tag), with an `NN / NN open` counter. Clicking an entry opens it and scrolls to it. The panel's footer reads `rev v1.5.1` (from the package), `license MIT` and `entries 05`. Under it, an `appendix · full FAQ →` link goes to `/faq`.
+- **Right**: one bracketed list of numbered entries. Each row shows `NN`, the question, its category tag, and a square `+` / `−` toggle. An open entry gets a muted fill and a left bar. Its answer shows inline code chips and a dark **reference block** (`ref NN`) with either shell commands (`$ …`), HTTP sources (`GET …`), or a small spec table (flags → file types → targets; license/account/API key). Entries open and close with a grid-rows height transition; all are open by default.
+
 ## 🌐 6. Footer Architecture (Khmer-DateTime Style)
 
 The application footer (`Footer.tsx`) follows the clean, modern layout inspired by `khmer-datetime.pphat.me`:
