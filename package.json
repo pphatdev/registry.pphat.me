@@ -35,13 +35,5 @@
     "sharp": "^0.35.5",
     "browserslist": "^4.28.7"
   },
-  "packageManager": "pnpm@11.15.1",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "unrs-resolver",
-      "esbuild",
-      "workerd",
-      "sharp"
-    ]
-  }
+  "packageManager": "pnpm@11.15.1"
 }
