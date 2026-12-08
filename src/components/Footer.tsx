@@ -203,10 +203,10 @@ export default function Footer() {
                 </div>
             </div>
 
-            {/* ---------- outlined wordmark ---------- */}
+            {/* ---------- wordmark ---------- */}
             <div aria-hidden className="relative select-none pointer-events-none border-t border-border/60">
                 <p className="text-center font-mono font-extrabold uppercase leading-[0.8] tracking-tighter text-muted text-[clamp(4rem,20vw,18rem)] translate-y-[18%] whitespace-nowrap">
-                    registry
+                    pphat.me
                 </p>
             </div>
         </footer>
