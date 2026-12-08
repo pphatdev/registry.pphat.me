@@ -182,11 +182,6 @@ export function FeaturedSection({ copyToClipboard, copiedCommand }: FeaturedSect
 
     return (
         <section className="relative py-16 md:py-24 overflow-hidden bg-muted/25 dark:bg-muted/15">
-            {/* Radial dot texture — "showcase surface" */}
-            <div
-                aria-hidden
-                className="absolute inset-0 pointer-events-none -z-10 bg-[radial-gradient(hsl(var(--border))_1.2px,transparent_1.2px)] bg-size-[24px_24px] opacity-70"
-            />
             {/* Top / bottom fade so the pattern melts into neighboring sections */}
             <div aria-hidden className="absolute inset-x-0 top-0 h-24 pointer-events-none -z-10 bg-linear-to-b from-background to-transparent" />
             <div aria-hidden className="absolute inset-x-0 bottom-0 h-24 pointer-events-none -z-10 bg-linear-to-t from-background to-transparent" />

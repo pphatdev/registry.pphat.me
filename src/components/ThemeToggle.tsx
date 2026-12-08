@@ -3,7 +3,9 @@
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
-export default function ThemeToggle() {
+const DEFAULT_CLASS = "w-9 h-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/70";
+
+export default function ThemeToggle({ className = DEFAULT_CLASS }: { className?: string }) {
     const { theme, setTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
@@ -13,13 +15,14 @@ export default function ThemeToggle() {
     }, []);
 
     if (!mounted) {
-        return <div className="w-8 h-8 rounded-none bg-muted"></div>;
+        return <div className="w-9 h-9" />;
     }
 
     return (
         <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="flex items-center justify-center w-8 h-8 rounded-none bg-muted text-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+            className={`flex items-center justify-center transition-colors cursor-pointer ${className}`}
+            aria-label="Toggle theme"
             title="Toggle theme"
         >
             {theme === "dark" ? (
