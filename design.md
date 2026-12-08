@@ -50,30 +50,29 @@ The application utilizes a dark/light responsive color palette defined with HSL 
 - **Terminal Stream Showcase (`TerminalShowcase.tsx`)**: Moved to its own section directly below the hero. Real-time simulated terminal output window featuring reactive `useEffect` session replay on package manager changes, play/pause controls, and an inline borderless live stream status dot indicator.
 
 ### B. Icons Page Hero (`Hero.tsx`)
-While its `#hero` is on screen the nav docks on the left rail, as on home (no right rail on this page); The hero fills the screen from `md` up, with its content centered vertically. On dock screens it also runs up under the bar (`dock:-mt-24 dock:min-h-svh`). Same tech style as the home page: square, hairline borders, mono labels, side rulers (`SideRulers`), no background grid, and no glows or gradient text.
+The nav stays docked on the left rail for the whole /icons page (never the top bar or the right rail); The hero fills the screen from `md` up, with its content centered vertically. On dock screens it also runs up under the bar (`dock:-mt-24 dock:min-h-svh`). Same tech style as the home page: square, hairline borders, mono labels, side rulers plus a bottom ruler (`SideRulers`, `edges="bottom"`), no background grid, and no glows. The home hero's floating tech glyphs (`FloatingGlyphs`, same drift and scroll parallax) float in the backdrop too, minus `srv` and `stack`, which would sit on the chip. On screens ≥100rem the home hero's **registry chip** (`ChipBackdrop.tsx`: chip, pins, die grid, logo, slow scan line, dashed orbit rings, sky satellites, `SVG → TSX` tag) sits in the right gutter, centered between the container and the edge, and on load slides in from the right edge while growing from 40% to full size (`chip-enter`, 1.4s) or gradient text.
 - **Spec sheet (left)**: `// icon studio · v1.5.1` label, h1 "Customizable icons library", and a one-line intro. A bracketed readout strip shows `icons` (live count from the registry's `brands.json`), `formats 3`, `sizes any` and `license MIT`. A dark command block has an `install` strip with an npm / pnpm / bun switch and `$ npx|pnpm dlx|bunx pphat add icon <name>` with a copy button. A "browse the library ↓" link goes to `#explore`.
 - **Specimen (right)**: a bracketed 4×4 hairline grid of 16 real registry icons: `kfemeetup` pinned first, the rest picked evenly across the list and loaded from their SVG files. An inspector focus (brackets, slight zoom) steps to the next cell every 1.6s, pauses on hover, and moves when you click a cell. A `NN / 16` counter sits in the header. A dark footer shows `inspect <name>` and the matching `pphat add icon <name>` with a copy button.
 
 ---
 
-## 💎 3. Explore Icons & Customizer Architecture (`ClientIconGrid.tsx`)
+## 💎 3. Browse Library (`ClientIconGrid.tsx`, `#explore`)
 
-The Explore Icons section is built around a responsive 2-column layout pairing a **sticky sidebar controller** with a **dynamic vector asset grid**:
+Same tech style as the home sections: side rulers plus a top ruler (`SideRulers`, `edges="top"`), square hairlines, mono labels, and no glows or floating cards. Search, category, size, stroke and color still sync to the URL (`q`, `filter`, `size`, `stroke`, `color`). Picking an icon still opens `CopyDrawer`.
 
-### A. Left Sidebar: Sticky Customization Controller
-- **Category Filter Panel**:
-  - Filter pills for `All Icons`, `Brands`, and `Regular` categories with live count badges.
-- **Icon Customizer Panel**:
-  - **Size Controller**: Precision slider (`16px` to `96px`) + **1-Click Size Presets** (`24px`, `32px`, `48px`, `64px`).
-  - **Stroke Width Controller**: Precision slider (`0.5px` to `3px`) + **1-Click Stroke Presets** (`1px`, `1.5px`, `2px`, `2.5px`, `3px`).
-  - **Color Customizer**: Integrated color picker, uppercase Hex code input field, 1-click **Reset Color** trigger, and active color ring swatches.
+- **Header**: `// library` label, h2 "Browse the library", a one-line intro, and a bracketed readout strip (`total`, `brands`, `regular`).
+- **Workbench**: one bracketed hairline frame, full width like the home playground (`px-4 sm:px-6 dock:px-24`; the header stays in the `max-w-6xl` container).
+  - **Toolbar** (sticky at `top-20` under the top bar; at `top-0` on dock screens, where the nav is a left rail; on a blurred background): a `$ find` prompt input with `clear` and a live `N matches` count, plus segmented category tabs (All / Brands / Regular with counts). The active tab is inverted (`bg-foreground text-background`).
+  - **Controls (left, sticky on `lg` at `top-32`, or `top-12` on dock screens, under the toolbar)**: a `controls` header with `reset`. **size** (16–96 slider, presets 24/32/48/64), **stroke** (0.5–3 slider, presets 1–3; hidden for Brands) and **color** (swatch plus hex field, 8 hairline preset swatches). Presets are hairline segmented buttons.
+  - **Grid**: hairline cells (`gap-px bg-border`, 2–8 columns: 5 at `xl`, 6 at `2xl`, 8 from 112rem). Each cell shows a `001` index, the icon at the chosen size and color, and its name over a dashed rule. On hover the cell gets corner brackets, shows the px size and `get →`, and the icon scales up slightly.
+  - **Status strip**: `showing N / M`, a hairline progress bar, and `load more ↓` (or `end`). It doubles as the infinite-scroll trigger (24 more icons at a time).
 
-### B. Redesigned Vector Icon Cards (`IconCard`)
-- **Glassmorphic Floating Container**: `bg-background/80 dark:bg-[#0d1117]/90 border border-border/60 backdrop-blur-xl`.
-- **Ambient Backlight Glow**: Dual ambient radial glows (`primary/15` and `emerald/10` blurs) that dynamically illuminate the card background on hover.
-- **CAD/Artboard Viewport Stage**: Dark vector artboard viewport (`bg-muted/20 dark:bg-zinc-950/70`) with subtle border lighting on hover (`group-hover:border-primary/40`).
-- **Category & Dimension Tags**: Upper row pill badges displaying category (`BRANDS` / `REGULAR`) and active render dimension (`48px`).
-- **Interactive `<Get />` Action Pill**: `font-mono` icon title paired with a `<Get />` code button that triggers the export drawer (`CopyDrawer.tsx`).
+### Icon popup (`CopyDrawer.tsx`)
+A bottom sheet that opens when you pick an icon. It still closes with a drag down, the backdrop or `Esc`, and locks page scroll. Inside the `max-w-6xl` column sits one bracketed hairline frame:
+- **Header**: `// inspect`, the icon name, `{size}px · stroke {w}`, a `downloads` readout (top-100 icons only), and an `esc ×` close cell.
+- **Stage (left, always dark)**: a toolbar with `canvas` dots / grid / solid and zoom `1.0× 1.5× 2.0×` as inverted segmented cells. The canvas has center crosshair keylines and a dashed artboard with corner brackets and a `48 × 48` label. A spec strip shows the color swatch and hex, stroke, viewBox and zoom.
+- **Output (right)**: SVG / Next.js / Nuxt format tabs, then numbered steps `01 install` (dark `$ npx pphat add icon <name> -f <format>` with copy), `02 source` and `03 usage`. Steps 02 and 03 are dark code panes with a filename, a language tag, `save` and copy. The footer holds the file name and an inverted `download .svg|.tsx|.vue` button, plus `close` on mobile.
+- The CLI now reads `pphat add icon … -f svg|nextjs|nuxtjs` (it was `pphatdev add-icon`). There are no traffic-light dots, glows or rounded pills.
 
 ---
 
