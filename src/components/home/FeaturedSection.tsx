@@ -233,7 +233,7 @@ export function FeaturedSection({ copyToClipboard, copiedCommand }: FeaturedSect
                                     <div className="relative flex flex-col gap-4 h-full">
                                         {/* Top row: icon + stat */}
                                         <div className="flex items-start justify-between">
-                                            <div className={`shrink-0 p-2.5 rounded-nonebg-background/60 border border-border/40 ring-1 ${f.ring} ${f.accent} transition-transform duration-300 group-hover:scale-105`}>
+                                            <div className={`shrink-0 p-2.5 rounded-none bg-background/60 border border-border/40 ring-1 ${f.ring} ${f.accent} transition-transform duration-300 group-hover:scale-105`}>
                                                 {f.icon}
                                             </div>
                                             {(() => {

@@ -11,11 +11,17 @@ The application utilizes a dark/light responsive color palette defined with HSL 
 
 | Token | Light Mode (Default) | Dark Mode | Usage |
 | :--- | :--- | :--- | :--- |
-| `--background` | `hsl(0, 0%, 100%)` | `hsl(240, 10%, 11%)` | Main viewport & canvas backdrop |
-| `--foreground` | `hsl(240, 10%, 11%)` | `hsl(0, 0%, 100%)` | Primary text & icon defaults |
-| `--primary` | `hsl(163, 96%, 25%)` | `hsl(163, 96%, 25%)` | Brand accent (Emerald), active states, badges |
-| `--muted` | `hsl(240, 4.8%, 95.9%)` | `hsl(240, 5.9%, 10%)` | Background fills for controls & pills |
-| `--border` | `hsl(240, 5.9%, 90%)` | `hsl(240, 5.9%, 20%)` | Subtly defined component boundaries |
+| `--background` | `hsl(150 20% 99%)` | `hsl(212 22% 6%)` | Main viewport & canvas backdrop |
+| `--foreground` | `hsl(200 20% 10%)` | `hsl(210 20% 96%)` | Primary text & icon defaults |
+| `--card` / `--popover` | `hsl(0 0% 100%)` | `hsl(212 20% 9%)` | Cards, panels, dialogs (`bg-card`) |
+| `--primary` | `hsl(162 88% 26%)` | `hsl(158 64% 52%)` | Brand accent (Emerald), active states, badges |
+| `--accent` | `hsl(156 55% 94%)` | `hsl(160 40% 13%)` | Soft mint hover / selected fills |
+| `--ring` | `hsl(162 80% 32%)` | `hsl(158 64% 52%)` | Focus outlines |
+| `--muted` | `hsl(160 14% 95%)` | `hsl(212 16% 13%)` | Background fills for controls & pills |
+| `--muted-foreground` | `hsl(200 8% 38%)` | `hsl(212 10% 66%)` | Secondary text |
+| `--border` | `hsl(160 12% 88%)` | `hsl(212 14% 18%)` | Subtly defined component boundaries |
+| `--destructive` / `--warning` / `--success` | red / amber / green | brighter variants | Status colors |
+| `--code*` | same in both themes | same in both themes | Code & terminal surfaces: `bg-code`, `bg-code-header`, `border-code-border`, `text-code-foreground`, `text-code-muted` |
 
 ### B. Typography
 - **Display & UI Font**: `Plus Jakarta Sans` (`font-sans`).

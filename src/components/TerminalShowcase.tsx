@@ -177,9 +177,9 @@ export function TerminalShowcase({
     }, [heroPkgManager]);
 
     return (
-        <div className="w-full rounded-none bg-[#0d1117] border border-border/80 shadow-2xl overflow-hidden flex flex-col font-mono text-xs max-w-4xl mx-auto">
+        <div className="w-full rounded-none bg-code border border-border/80 shadow-2xl overflow-hidden flex flex-col font-mono text-xs max-w-4xl mx-auto">
             {/* Window Header Bar */}
-            <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 bg-[#161b22] border-b border-zinc-800/80">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 bg-code-header border-b border-code-border">
                 <div className="flex items-center gap-2">
                     <span className="w-3 h-3 rounded-none bg-[#ff5f56]" />
                     <span className="w-3 h-3 rounded-none bg-[#ffbd2e]" />
@@ -266,7 +266,7 @@ export function TerminalShowcase({
 
                 {/* LINE BLOCK 2: pphat overview */}
                 {completedStepCount >= 1 && currentCmdIndex >= 1 && (
-                    <div className="flex flex-col gap-2 pt-4 border-t border-zinc-800/60 transition-all duration-300">
+                    <div className="flex flex-col gap-2 pt-4 border-t border-code-border transition-all duration-300">
                         <div className="flex items-center justify-between font-bold">
                             <div className="flex items-center gap-2">
                                 <span className="text-cyan-400 font-bold">~project</span>
@@ -378,7 +378,7 @@ export function TerminalShowcase({
 
                 {/* LINE BLOCK 3: pphat init */}
                 {completedStepCount >= 2 && currentCmdIndex >= 2 && (
-                    <div className="flex flex-col gap-2 pt-4 border-t border-zinc-800/60 transition-all duration-300">
+                    <div className="flex flex-col gap-2 pt-4 border-t border-code-border transition-all duration-300">
                         <div className="flex items-center justify-between font-bold">
                             <div className="flex items-center gap-2">
                                 <span className="text-cyan-400 font-bold">~project</span>
@@ -488,7 +488,7 @@ export function TerminalShowcase({
 
                                 {/* Final Config Success Banner */}
                                 {initSubStep >= 4 && (
-                                    <div className="p-2.5 rounded-nonebg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-[11px] mt-1 animate-in fade-in duration-300">
+                                    <div className="p-2.5 rounded-none bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-[11px] mt-1 animate-in fade-in duration-300">
                                         Success! Configuration saved to pphatdev.json. Your items will be saved to your configured directories.
                                     </div>
                                 )}
@@ -499,7 +499,7 @@ export function TerminalShowcase({
 
                 {/* LINE BLOCK 4: pphat list icons */}
                 {completedStepCount >= 3 && currentCmdIndex >= 3 && (
-                    <div className="flex flex-col gap-2 pt-4 border-t border-zinc-800/60 transition-all duration-300">
+                    <div className="flex flex-col gap-2 pt-4 border-t border-code-border transition-all duration-300">
                         <div className="flex items-center justify-between font-bold">
                             <div className="flex items-center gap-2">
                                 <span className="text-cyan-400 font-bold">~project</span>
@@ -539,7 +539,7 @@ export function TerminalShowcase({
 
                 {/* LINE BLOCK 5: pphat add icon react -f nextjs */}
                 {completedStepCount >= 4 && currentCmdIndex >= 4 && (
-                    <div className="flex flex-col gap-2 pt-4 border-t border-zinc-800/60 transition-all duration-300">
+                    <div className="flex flex-col gap-2 pt-4 border-t border-code-border transition-all duration-300">
                         <div className="flex items-center justify-between font-bold">
                             <div className="flex items-center gap-2">
                                 <span className="text-cyan-400 font-bold">~project</span>

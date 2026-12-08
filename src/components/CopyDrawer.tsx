@@ -547,7 +547,7 @@ export default function CopyDrawer({ isOpen, onClose, icon, size, strokeWidth, c
                         
                         <div className="flex flex-col gap-4">
                             {/* Format Pill Tabs Selector */}
-                            <div className="inline-flex h-9 items-center justify-center rounded-nonebg-muted/70 p-1 text-muted-foreground w-full border border-border/60 shadow-inner backdrop-blur-md">
+                            <div className="inline-flex h-9 items-center justify-center rounded-none bg-muted/70 p-1 text-muted-foreground w-full border border-border/60 shadow-inner backdrop-blur-md">
                                 {[
                                     { 
                                         id: 'svg', 
@@ -631,10 +631,10 @@ export default function CopyDrawer({ isOpen, onClose, icon, size, strokeWidth, c
                                     </div>
 
                                     {showCodePreview && (
-                                        <div className="relative rounded-noneborder border-border/70 bg-[#0d1117] text-[#c9d1d9] font-mono text-[11px] overflow-hidden shadow-xs group/code">
+                                        <div className="relative rounded-none border border-border/70 bg-code text-code-foreground font-mono text-[11px] overflow-hidden shadow-xs group/code">
                                             
                                             {/* Editor Header Bar */}
-                                            <div className="flex items-center justify-between px-3 py-1.5 bg-[#161b22] border-b border-border/50 text-[10px] text-[#8b949e]">
+                                            <div className="flex items-center justify-between px-3 py-1.5 bg-code-header border-b border-border/50 text-[10px] text-code-muted">
                                                 <div className="flex items-center gap-2">
                                                     <div className="flex items-center gap-1.5" aria-hidden="true">
                                                         <span className="w-2.5 h-2.5 rounded-none bg-zinc-700 inline-block" />
@@ -684,9 +684,9 @@ export default function CopyDrawer({ isOpen, onClose, icon, size, strokeWidth, c
                                             </div>
 
                                             {/* Editor Content Area */}
-                                            <div className="p-3 max-h-26.25 overflow-auto leading-relaxed select-text font-mono scrollbar-thin text-[#c9d1d9] bg-[#0d1117]">
+                                            <div className="p-3 max-h-26.25 overflow-auto leading-relaxed select-text font-mono scrollbar-thin text-code-foreground bg-code">
                                                 <pre 
-                                                    className="whitespace-pre text-[#c9d1d9]"
+                                                    className="whitespace-pre text-code-foreground"
                                                     dangerouslySetInnerHTML={{ __html: getHighlightedCodeHtml(getCodeSnippet()) }}
                                                 />
                                             </div>
@@ -703,10 +703,10 @@ export default function CopyDrawer({ isOpen, onClose, icon, size, strokeWidth, c
                                         </div>
                                     </div>
 
-                                    <div className="relative rounded-noneborder border-border/70 bg-[#0d1117] text-[#c9d1d9] font-mono text-[11px] overflow-hidden shadow-xs group/code">
+                                    <div className="relative rounded-none border border-border/70 bg-code text-code-foreground font-mono text-[11px] overflow-hidden shadow-xs group/code">
 
                                         {/* Editor Header Bar */}
-                                        <div className="flex items-center justify-between px-3 py-1.5 bg-[#161b22] border-b border-border/50 text-[10px] text-[#8b949e]">
+                                        <div className="flex items-center justify-between px-3 py-1.5 bg-code-header border-b border-border/50 text-[10px] text-code-muted">
                                             <div className="flex items-center gap-2">
                                                 <span className="flex items-center gap-1.5 text-zinc-300 font-medium">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-zinc-400" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
@@ -738,9 +738,9 @@ export default function CopyDrawer({ isOpen, onClose, icon, size, strokeWidth, c
                                         </div>
 
                                         {/* Editor Content Area */}
-                                        <div className="p-3 max-h-26.25 overflow-auto leading-relaxed select-text font-mono scrollbar-thin text-[#c9d1d9] bg-[#0d1117]">
+                                        <div className="p-3 max-h-26.25 overflow-auto leading-relaxed select-text font-mono scrollbar-thin text-code-foreground bg-code">
                                             <pre 
-                                                className="whitespace-pre text-[#c9d1d9]"
+                                                className="whitespace-pre text-code-foreground"
                                                 dangerouslySetInnerHTML={{ __html: getHighlightedCodeHtml(getExampleUsageSnippet()) }}
                                             />
                                         </div>
