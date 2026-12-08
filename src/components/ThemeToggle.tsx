@@ -15,7 +15,7 @@ export default function ThemeToggle({ className = DEFAULT_CLASS }: { className?:
     }, []);
 
     if (!mounted) {
-        return <div className="w-9 h-9" />;
+        return <div className="w-8 h-8" />;
     }
 
     return (

@@ -22,11 +22,11 @@ const MAJOR = 4;         // major line every N cells
 const RADIUS = 150;      // pointer influence radius (px)
 const ARM = 3.5;         // half-length of a "+" mark (px)
 // Opacities, tuned for the neutral (grey) palette on the dark hero.
-const LINE_A = 0.9;      // major grid lines (uses --border, already low-contrast)
-const BASE_A = 0.35;     // resting "+" marks (cursor highlights reach full)
-const CELL_FILL_A = 0.06;
-const CELL_STROKE_A = 0.22;
-const SIGNAL_A = 0.55;   // streak head opacity
+const LINE_A = 0.1;      // major grid lines (uses --border)
+const BASE_A = 0.14;     // resting "+" marks (cursor highlights reach full)
+const CELL_FILL_A = 0.03;
+const CELL_STROKE_A = 0.1;
+const SIGNAL_A = 0.25;   // streak head opacity
 const RULER_A = 0.3;
 const EASE = 0.16;       // follow speed (0..1)
 const MAX_SIGNALS = 7;

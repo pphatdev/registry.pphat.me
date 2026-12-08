@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Brackets } from "@/components/Brackets";
 
 /**
  * Hero visual — "the registry as a hub".
@@ -246,20 +247,6 @@ function stepStates(phase: Phase): [StepState, StepState, StepState] {
         case "toMachine": return ["done", "done", "running"];
         case "write": return ["done", "done", "done"];
     }
-}
-
-/** HUD-style corner brackets; `color` defaults to the brand colour. */
-function Brackets({ color, size = 10, inset = -1 }: { color?: string; size?: number; inset?: number }) {
-    const base = "absolute pointer-events-none border-current";
-    const st = (pos: React.CSSProperties): React.CSSProperties => ({ width: size, height: size, ...pos });
-    return (
-        <span aria-hidden className={color ? "" : "text-muted-foreground/45"} style={color ? { color } : undefined}>
-            <span className={`${base} border-t border-l`} style={st({ top: inset, left: inset })} />
-            <span className={`${base} border-t border-r`} style={st({ top: inset, right: inset })} />
-            <span className={`${base} border-b border-l`} style={st({ bottom: inset, left: inset })} />
-            <span className={`${base} border-b border-r`} style={st({ bottom: inset, right: inset })} />
-        </span>
-    );
 }
 
 /** Faint blueprint grid behind panel content. */
