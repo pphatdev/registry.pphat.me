@@ -5,7 +5,7 @@ export default function BlogCard({ post }: { post: BlogPostMeta }) {
     return (
         <Link
             href={post.href}
-            className="group flex flex-col p-6 rounded-none bg-background/60 dark:bg-[#0d1117]/80 border border-border/60 hover:border-primary/50 transition-all backdrop-blur-xl shadow-xs hover:shadow-md"
+            className="group flex flex-col p-6 rounded-none bg-card/80 border border-border/60 hover:border-primary/50 transition-all backdrop-blur-xl shadow-xs hover:shadow-md"
         >
             <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-3">
                 <span className="px-2 py-0.5 rounded-none bg-primary/10 text-primary border border-primary/25">

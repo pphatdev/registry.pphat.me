@@ -92,8 +92,8 @@ const components = {
         return <code className="relative rounded bg-muted/60 px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold text-foreground border border-border/40" {...props} />;
     },
     pre: (props: React.HTMLAttributes<HTMLPreElement>) => (
-        <div className="relative mt-6 mb-6 rounded-noneoverflow-hidden bg-[#09090b] border border-border/40 shadow-sm font-mono">
-            <div className="flex items-center justify-between px-4 py-2 border-b border-zinc-800/80 bg-[#18181b] text-xs text-zinc-400">
+        <div className="relative mt-6 mb-6 rounded-none overflow-hidden bg-code border border-border/40 shadow-sm font-mono">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-code-border bg-code-header text-xs text-zinc-400">
                 <div className="flex items-center gap-1.5">
                     <div className="w-2.5 h-2.5 rounded-none bg-[#ff5f56]" />
                     <div className="w-2.5 h-2.5 rounded-none bg-[#ffbd2e]" />

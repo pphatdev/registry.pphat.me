@@ -70,7 +70,7 @@ export default function Docs() {
                 {/* Quick Start Guide */}
                 <div className="max-w-4xl mx-auto">
                     <div className="flex items-center gap-3 mb-8">
-                        <div className="p-2 bg-black/5 dark:bg-white/5 rounded-noneborder border-border">
+                        <div className="p-2 bg-black/5 dark:bg-white/5 rounded-none border border-border">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-foreground"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                         </div>
                         <h2 className="text-2xl font-bold text-foreground">Quick Start Guide</h2>
@@ -89,7 +89,7 @@ export default function Docs() {
                             </p>
                             <div className="flex flex-col w-full justify-start mt-4 max-w-lg gap-3">
                                 <CopyCode code="npm install -g @pphatdev/registry" />
-                                <div className="text-xs text-muted-foreground bg-muted/30 p-3 rounded-noneborder border-border/50 flex gap-2 items-start mt-2">
+                                <div className="text-xs text-muted-foreground bg-muted/30 p-3 rounded-none border border-border/50 flex gap-2 items-start mt-2">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-orange-400 shrink-0 mt-0.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                                     <p>
                                         <strong>Getting an EEXIST error?</strong> This happens if an old version&apos;s binary is stuck in your npm cache. Simply run <code className="text-orange-400 bg-orange-400/10 px-1 rounded font-mono">npm install -g @pphatdev/registry --force</code> to overwrite it.

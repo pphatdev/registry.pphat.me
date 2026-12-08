@@ -392,7 +392,7 @@ export function InteractivePlayground({
                                             ? 'bg-[radial-gradient(var(--border)_1.5px,transparent_1.5px)] bg-size-[16px_16px] bg-background'
                                             : canvasBg === 'checker'
                                                 ? 'bg-[linear-gradient(45deg,#80808018_25%,transparent_25%),linear-gradient(-45deg,#80808018_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#80808018_75%),linear-gradient(-45deg,transparent_75%,#80808018_75%)] bg-size-[20px_20px] bg-background'
-                                                : 'bg-slate-950 dark:bg-[#0d1117] bg-[radial-gradient(#334155_1px,transparent_1px)] dark:bg-[radial-gradient(#1f293d_1px,transparent_1px)] bg-size-[20px_20px]'
+                                                : 'bg-slate-950 dark:bg-code bg-[radial-gradient(#334155_1px,transparent_1px)] dark:bg-[radial-gradient(#1f293d_1px,transparent_1px)] bg-size-[20px_20px]'
                                         }`}
                                 >
                                     {/* Floating CAD/Checker Switcher */}
@@ -560,8 +560,8 @@ export function InteractivePlayground({
                                     </div>
 
                                     {/* Generated Code Inspector Box */}
-                                    <div className="relative flex-1 min-h-43.75 rounded-none border border-zinc-800/80 bg-[#0d1117] text-zinc-200 font-mono text-xs overflow-hidden shadow-2xl flex flex-col">
-                                        <div className="flex items-center justify-between px-3.5 py-2 bg-[#161b22] border-b border-zinc-800/80 text-[10px] shrink-0">
+                                    <div className="relative flex-1 min-h-43.75 rounded-none border border-code-border bg-code text-zinc-200 font-mono text-xs overflow-hidden shadow-2xl flex flex-col">
+                                        <div className="flex items-center justify-between px-3.5 py-2 bg-code-header border-b border-code-border text-[10px] shrink-0">
                                             <span className="text-zinc-300 font-mono font-medium flex items-center gap-1.5">
                                                 <span className="w-1.5 h-1.5 rounded-none bg-primary" />
                                                 {selectedIconName || 'icon'}.{selectedFormat === 'nextjs' ? 'tsx' : selectedFormat === 'nuxtjs' ? 'vue' : 'svg'}
@@ -592,7 +592,7 @@ export function InteractivePlayground({
                                 </div>
 
                                 {/* CLI Installer Terminal Box */}
-                                <div className="p-2 rounded-none bg-[#0d1117] border border-zinc-800/80 text-zinc-200 font-mono text-xs flex items-center justify-between gap-2 shadow-2xl">
+                                <div className="p-2 rounded-none bg-code border border-code-border text-zinc-200 font-mono text-xs flex items-center justify-between gap-2 shadow-2xl">
                                     <div className="flex items-center gap-2 overflow-x-auto scrollbar-none px-1">
                                         <span className="text-[#569cd6] font-bold select-none">$</span>
                                         <code className="text-zinc-200 whitespace-nowrap font-bold select-all">

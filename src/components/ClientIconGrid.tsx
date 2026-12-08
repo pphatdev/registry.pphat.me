@@ -56,7 +56,7 @@ const IconCard = React.memo(function IconCard({ icon, size, strokeWidth, color, 
     return (
         <div
             onClick={() => onCopy(icon)}
-            className="group relative flex flex-col items-center justify-between p-1.5 gap-2 rounded-none bg-background/80 dark:bg-[#0d1117]/90 border border-border/60 hover:border-primary/60 shadow-xs hover:shadow-[0_12px_35px_rgba(var(--primary),0.2)] transition-all duration-300 hover:-translate-y-1.5 cursor-pointer overflow-hidden backdrop-blur-xl"
+            className="group relative flex flex-col items-center justify-between p-1.5 gap-2 rounded-none bg-card/90 border border-border/60 hover:border-primary/60 shadow-xs hover:shadow-[0_12px_35px_rgba(var(--primary),0.2)] transition-all duration-300 hover:-translate-y-1.5 cursor-pointer overflow-hidden backdrop-blur-xl"
         >
             {/* Ambient Radial Backlight Glow on Hover */}
             <div className="absolute -top-12 -left-12 w-32 h-32 bg-primary/15 rounded-none blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
@@ -316,7 +316,7 @@ export default function ClientIconGrid({
                         <div className="w-full lg:w-72 shrink-0">
                             <div className="sticky top-24 space-y-5">
                                 {/* Filter Card */}
-                                <div className="rounded-none bg-background/80 dark:bg-[#0d1117]/80 border border-border/60 space-y-3.5 dark:shadow-xl backdrop-blur-xl">
+                                <div className="rounded-none bg-card/80 border border-border/60 space-y-3.5 dark:shadow-xl backdrop-blur-xl">
                                     <div className="flex px-5 pt-2.5 items-center gap-2 pb-2 border-b border-border/30">
                                         <div className="p-1.5 rounded-none bg-primary/10 text-primary border border-primary/20">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -335,7 +335,7 @@ export default function ClientIconGrid({
                                             <button
                                                 key={f.id}
                                                 onClick={() => setFilter(f.id)}
-                                                className={`w-full px-3 py-2 text-xs font-mono rounded-nonetransition-all cursor-pointer flex items-center justify-between ${
+                                                className={`w-full px-3 py-2 text-xs font-mono rounded-none transition-all cursor-pointer flex items-center justify-between ${
                                                     filter === f.id
                                                         ? "bg-primary/10 text-primary border border-primary/30 font-bold shadow-xs"
                                                         : "bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground border border-transparent"
@@ -351,7 +351,7 @@ export default function ClientIconGrid({
                                 </div>
 
                                 {/* Customize Card */}
-                                <div className="rounded-none bg-background/80 dark:bg-[#0d1117]/80 border border-border/60  gap-3 grid dark:shadow-xl backdrop-blur-xl">
+                                <div className="rounded-none bg-card/80 border border-border/60  gap-3 grid dark:shadow-xl backdrop-blur-xl">
                                     <div className="flex items-center justify-between border-b border-border/30">
                                         <div className="flex px-4 py-2.5 items-center gap-2">
                                             <div className="p-1.5 rounded-none bg-primary/10 text-primary border border-primary/20">
@@ -450,7 +450,7 @@ export default function ClientIconGrid({
                                             </button>
                                         </div>
                                         <div className="flex items-center gap-2">
-                                            <div className="relative w-6 h-6 rounded-noneoverflow-hidden border border-border shrink-0 shadow-xs cursor-pointer hover:scale-105 transition-transform">
+                                            <div className="relative w-6 h-6 rounded-none overflow-hidden border border-border shrink-0 shadow-xs cursor-pointer hover:scale-105 transition-transform">
                                                 <input
                                                     id="global-color"
                                                     type="color"
@@ -464,7 +464,7 @@ export default function ClientIconGrid({
                                                 aria-label="Color hex value"
                                                 value={globalColor}
                                                 onChange={(e) => setGlobalColor(e.target.value)}
-                                                className="flex-1 px-3 py-1.5 text-xs bg-background border border-border/80 rounded-nonefocus:border-primary focus:ring-1 focus:ring-primary/30 outline-none uppercase font-mono text-foreground font-bold"
+                                                className="flex-1 px-3 py-1.5 text-xs bg-background border border-border/80 rounded-none focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none uppercase font-mono text-foreground font-bold"
                                             />
                                         </div>
                                         <div className="flex flex-wrap gap-1.5 pt-1">
@@ -518,7 +518,7 @@ export default function ClientIconGrid({
                                     {searchQuery && (
                                         <button
                                             onClick={() => setSearchQuery("")}
-                                            className="px-3.5 py-1.5 rounded-nonebg-primary text-primary-foreground text-xs font-mono font-bold hover:bg-primary/90 transition-all shadow-xs cursor-pointer mt-1"
+                                            className="px-3.5 py-1.5 rounded-none bg-primary text-primary-foreground text-xs font-mono font-bold hover:bg-primary/90 transition-all shadow-xs cursor-pointer mt-1"
                                         >
                                             Clear Search
                                         </button>

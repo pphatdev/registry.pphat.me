@@ -199,7 +199,7 @@ export default function IconCustomizerSidebar({ icon, isOpen, onClose }: IconCus
                                     type="text" 
                                     value={color}
                                     onChange={(e) => setColor(e.target.value)}
-                                    className="flex-1 px-3 py-2 text-sm bg-background border border-border rounded-nonefocus:ring-1 focus:ring-primary outline-none"
+                                    className="flex-1 px-3 py-2 text-sm bg-background border border-border rounded-none focus:ring-1 focus:ring-primary outline-none"
                                 />
                             </div>
                             <div className="flex gap-2 pt-2">
@@ -220,7 +220,7 @@ export default function IconCustomizerSidebar({ icon, isOpen, onClose }: IconCus
                 <div className="p-6 border-t border-border bg-muted/10 grid grid-cols-2 gap-3">
                     <button 
                         onClick={() => handleCopy("svg")}
-                        className="flex items-center justify-center gap-2 py-2.5 px-4 bg-background border border-border hover:bg-muted hover:border-muted-foreground/30 rounded-nonetransition-all font-medium text-sm shadow-sm"
+                        className="flex items-center justify-center gap-2 py-2.5 px-4 bg-background border border-border hover:bg-muted hover:border-muted-foreground/30 rounded-none transition-all font-medium text-sm shadow-sm"
                     >
                         {copied === "svg" ? (
                             <>
@@ -236,7 +236,7 @@ export default function IconCustomizerSidebar({ icon, isOpen, onClose }: IconCus
                     </button>
                     <button 
                         onClick={() => handleCopy("jsx")}
-                        className="flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-primary-foreground hover:bg-primary/90 rounded-nonetransition-all font-medium text-sm shadow-md"
+                        className="flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-primary-foreground hover:bg-primary/90 rounded-none transition-all font-medium text-sm shadow-md"
                     >
                         {copied === "jsx" ? (
                             <>

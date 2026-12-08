@@ -128,7 +128,7 @@ export function HeroSection({
                         {/* HERO INSTALLATION PACKAGE MANAGER SWITCHER & QUICK COPY */}
                         <div className="w-full max-w-md mx-auto flex flex-col gap-2.5 mt-2">
                             {/* Package Manager Switcher Pills */}
-                            <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-noneborder border-border/40 w-fit mx-auto shadow-xs">
+                            <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-none border border-border/40 w-fit mx-auto shadow-xs">
                                 {(['npm', 'pnpm', 'bun'] as const).map(pkg => (
                                     <button
                                         key={pkg}
