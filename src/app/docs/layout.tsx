@@ -1,24 +1,18 @@
 import DocsSidebar from "@/components/DocsSidebar";
+import { SideRulers } from "@/components/home/SideRulers";
 
-export default function DocsLayout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
+/** Docs shell: rulers on the page edges, contents on the left, the page (with its own "on this page" rail) on the right. */
+export default function DocsLayout({ children }: { children: React.ReactNode }) {
     return (
-        <div className="relative pt-24 pb-16 min-h-screen overflow-x-clip">
-            {/* Background Ambient Glows */}
-            <div className="absolute inset-0 pointer-events-none -z-10 flex items-center justify-center overflow-hidden select-none">
-                <div className="absolute top-1/4 left-1/4 w-125 h-125 bg-primary/15 rounded-none blur-[120px] opacity-40 mix-blend-screen animate-pulse-slow" />
-                <div className="absolute top-1/2 right-1/4 w-100 h-100 bg-emerald-500/10 rounded-none blur-[100px] opacity-30 mix-blend-screen animate-pulse-slow" style={{ animationDelay: "1s" }} />
-                <div className="absolute bottom-0 left-0 w-full h-px bg-linear-to-r from-transparent via-primary/30 to-transparent" />
-            </div>
-
-            <div className="container mx-auto max-w-6xl px-4 sm:px-6 w-full flex flex-col md:flex-row gap-10">
+        <div className="relative pt-6 sm:pt-10 dock:-mt-24 dock:pt-12 pb-16 min-h-screen overflow-x-clip">
+            <SideRulers />
+            <div className="w-full px-4 sm:px-6 dock:px-24 flex flex-col md:flex-row gap-8 lg:gap-10">
                 <DocsSidebar />
-                <main className="flex-1 min-w-0">
-                    {children}
-                </main>
+                {/* ruler in the gutter between contents and article */}
+                <div aria-hidden className="hidden md:block relative w-10 shrink-0 self-stretch -mx-4 lg:-mx-5">
+                    <SideRulers edges="left" />
+                </div>
+                <main className="flex-1 min-w-0">{children}</main>
             </div>
         </div>
     );

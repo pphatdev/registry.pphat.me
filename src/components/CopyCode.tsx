@@ -16,26 +16,24 @@ export default function CopyCode({ code }: { code: string }) {
     };
 
     return (
-        <div 
-            onClick={handleCopy}
-            className="flex items-center w-full justify-start gap-3 bg-background border mt-7 border-border p-2 pl-5 rounded-none max-w-md mx-auto group hover:border-primary/50 transition-all cursor-pointer active:scale-[0.98] hover:shadow-[0_0_20px_rgba(var(--primary),0.15)]"
-        >
-            <span className="text-primary font-mono select-none font-bold">❯</span>
-            <code className="text-foreground text-sm font-mono flex-1 text-left overflow-x-auto whitespace-nowrap scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div className="dark group flex items-center gap-3 w-full my-3 h-11 pl-4 pr-1.5 border border-code-border bg-code text-code-foreground font-mono hover:border-code-muted/50 transition-colors">
+            <span className="text-code-muted select-none">$</span>
+            <code className="flex-1 min-w-0 text-[13px] text-left overflow-x-auto whitespace-nowrap select-all [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {code}
             </code>
             <button
+                type="button"
+                onClick={handleCopy}
                 title="Copy to clipboard"
-                className="p-2.5 bg-muted group-hover:bg-muted/80 rounded-none transition-colors border border-transparent text-muted-foreground group-hover:text-foreground shrink-0 pointer-events-none"
+                aria-label={copied ? "Copied" : `Copy: ${code}`}
+                className="flex items-center justify-center w-8 h-8 shrink-0 border border-code-border text-code-muted hover:text-code-foreground hover:bg-code-header transition-colors cursor-pointer"
             >
                 {copied ? (
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
-                        <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <span className="text-[9px] font-bold">OK</span>
                 ) : (
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" aria-hidden>
+                        <rect width="13" height="13" x="9" y="9" />
+                        <path d="M5 15H3V3h12v2" />
                     </svg>
                 )}
             </button>
