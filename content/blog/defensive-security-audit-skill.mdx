@@ -1,0 +1,130 @@
+---
+title: "New Skill: defensive-security-audit — Threat-Model Your Codebase with AI Agents"
+excerpt: "A new SKILL.md in pphatdev/skills that turns your coding agent into a defensive security reviewer: five audit domains, a conceptual intrusion-flow model, and a strict remediation-first report format. Plus a real audit of this very site."
+date: "2026-12-08"
+category: "announcement"
+tags: ["skills", "security", "ai-agents", "audit"]
+author: "PPhat"
+cover: "/blog/defensive-security-audit-skill.png"
+---
+
+The [`pphatdev/skills`](https://github.com/pphatdev/skills) collection has a new member: **`defensive-security-audit`**. It's a `SKILL.md` that teaches your AI coding agent to review a project the way a defensive security engineer would: find the weak boundaries, explain why they matter, and hand back concrete fixes.
+
+Install it with the registry CLI:
+
+```bash
+# Install just this skill
+npx pphat add skill pphatdev/skills --skill defensive-security-audit
+
+# Or target a specific agent
+npx pphat add skill pphatdev/skills --skill defensive-security-audit -a claude
+```
+
+Then ask your agent to run it, for example: *"Run the defensive-security-audit skill on this repo."*
+
+---
+
+## 🛡️ What the Skill Does
+
+The skill gives the agent a repeatable workflow instead of an ad-hoc "look for bugs" prompt. Every audit walks the codebase across **five core domains**:
+
+### 1. Authentication & Session Management
+- Password hashing algorithms (Argon2id or bcrypt, never MD5/SHA-1).
+- Rate limiting and brute-force protection on login, registration, and password-reset endpoints.
+- Token storage, expiry, cookie flags (`HttpOnly`, `Secure`, `SameSite`), and session invalidation.
+
+### 2. Input & Data Handling
+- Strict server-side schema validation for parameters, headers, and payloads.
+- Parameterized database queries to prevent injection.
+- File upload handling (MIME checks, size limits, isolated storage) and output encoding against XSS.
+
+### 3. Configuration & Secrets
+- Hardcoded API keys, credentials, private keys, or committed `.env` files.
+- Debug modes and verbose stack traces left on in production.
+- CORS policy, security headers (CSP, HSTS, `X-Frame-Options`), and TLS enforcement.
+
+### 4. Dependencies & Supply Chain
+- Outdated or unmaintained packages in `package.json`, `requirements.txt`, `go.mod`, `Cargo.toml`, and friends.
+- Unverified third-party scripts and missing Subresource Integrity (SRI) hashes.
+
+### 5. API & Business Logic
+- Server-side authorization (RBAC/ABAC) on every endpoint to prevent BOLA/IDOR.
+- Reliance on client-side state, predictable resource IDs, and missing idempotency or race-condition guards.
+
+---
+
+## 🧭 Thinking in Intrusion Flows
+
+Individual findings rarely matter in isolation. The skill asks the agent to place each weakness on a **conceptual intrusion lifecycle**, so you can see how small gaps chain together:
+
+```
+[1. Reconnaissance & Surface Mapping]
+                 │
+                 ▼
+[2. Initial Entry Point]
+                 │
+                 ▼
+[3. Execution / Session Foothold]
+                 │
+                 ▼
+[4. Privilege & Lateral Movement]
+                 │
+                 ▼
+[5. Impact & Persistence]
+```
+
+A leaked config file (stage 1) is mildly interesting; combined with an unguarded admin route (stage 2) and a missing ownership check (stage 4), it becomes a data breach. Mapping findings to stages makes that chain visible and helps you prioritize.
+
+---
+
+## 📋 A Consistent Report Format
+
+Every finding comes back in the same shape, which makes audits easy to compare and turn into tickets:
+
+- **Affected File / Component**: exact file path, route, or config block.
+- **Risk Severity**: `Critical`, `High`, `Medium`, or `Low`.
+- **Threat Stage**: which intrusion-flow stage the weakness enables.
+- **Conceptual Risk**: why the pattern is unsafe.
+- **Remediation Steps**: concrete code or configuration changes.
+
+The audit ends with a short hardening checklist: **enforce least privilege**, **validate at boundaries**, and **lock down secrets and config**.
+
+---
+
+## 🔒 Defensive by Design
+
+The skill has explicit guardrails built in:
+
+- **Defensive focus only.** It identifies vulnerabilities, analyzes architectural risk, and recommends remediation.
+- **No exploit payloads.** It never produces weaponized scripts or step-by-step intrusion instructions. The intrusion flow is a threat-modeling lens, not a playbook.
+
+That makes it safe to hand to any agent on any codebase, including in CI or shared team environments.
+
+---
+
+## 🧪 Case Study: Auditing registry.pphat.me
+
+Before announcing the skill, we ran it on the site you're reading now: a Next.js static export deployed to Cloudflare Pages. There are no logins or database here, so the attack surface is small, but the audit still found real issues:
+
+- **Critical: outdated dependencies.** `next@16.3.8` carried two critical advisories, with ~55 advisories across the dependency tree. Upgraded to `next@16.5.1`, bumped tooling, and added overrides; `pnpm audit` is now clean.
+- **High: unsanitized remote SVGs.** Icon SVGs fetched from GitHub were rendered with `dangerouslySetInnerHTML` as-is. All remote SVGs now pass through DOMPurify (SVG profile) before rendering.
+- **Medium: no security headers.** Added CSP, HSTS, `X-Frame-Options`, `nosniff`, Referrer-Policy, Permissions-Policy, and COOP.
+- **Medium: stale npm lockfile.** A leftover `package-lock.json` pinned vulnerable versions next to `pnpm-lock.yaml`. Removed it.
+- **Low: reverse tabnabbing.** `window.open(..., "_blank")` ran without `noopener`. Added `noopener,noreferrer`.
+- **Low: broad CI token.** The workflow's `GITHUB_TOKEN` used default permissions. Scoped it to `contents: read`.
+
+The fixes shipped in [#24](https://github.com/pphatdev/registry.pphat.me/pull/24) and [#25](https://github.com/pphatdev/registry.pphat.me/pull/25).
+
+Two takeaways:
+- **Static sites still have a supply chain.** The highest-impact finding wasn't in our code at all. It was in what we fetch and install.
+- **Context matters.** The Next.js advisories targeted server features (image optimization, `use cache`) that a static export doesn't run. The skill's "conceptual risk" field captured that nuance instead of just shouting "critical".
+
+---
+
+## Get Started
+
+<CopyCode code="npx pphat add skill pphatdev/skills --skill defensive-security-audit" />
+
+Browse the full skill on [GitHub](https://github.com/pphatdev/skills/blob/master/.agents/skills/defensive-security-audit/SKILL.md), learn [how skills work](/docs/skills/how-it-works), or explore the rest of the [`pphatdev/skills`](https://github.com/pphatdev/skills) collection.
+
+Have an idea for the next skill? Open an issue on [GitHub](https://github.com/pphatdev/registry/issues).
