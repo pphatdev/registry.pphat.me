@@ -1,6 +1,7 @@
 import React from "react";
 import { RegistryFlow } from "./RegistryFlow";
 import { TechField } from "./TechField";
+import { FloatingGlyphs } from "./FloatingGlyphs";
 
 /** The hero is always dark: the `dark` class scopes the dark theme tokens to this section. */
 export function HeroSection() {
@@ -9,6 +10,7 @@ export function HeroSection() {
             {/* Backdrop: interactive blueprint HUD */}
             <div aria-hidden className="absolute inset-0 pointer-events-none -z-10 overflow-hidden select-none bg-background">
                 <TechField className="mask-[linear-gradient(to_bottom,black_70%,transparent)]" />
+                <FloatingGlyphs />
                 <div className="absolute bottom-0 left-0 w-full h-px bg-linear-to-r from-transparent via-border to-transparent" />
             </div>
 

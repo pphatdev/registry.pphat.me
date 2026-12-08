@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Brackets } from "@/components/Brackets";
 import { renderMiniIcon } from "./VectorIcons";
+import { SideRulers } from "./SideRulers";
 
 interface FeaturedSectionProps {
     copyToClipboard: (text: string, id: string) => void;
@@ -307,7 +308,8 @@ export function FeaturedSection({ copyToClipboard, copiedCommand }: FeaturedSect
     ];
 
     return (
-        <section className="relative py-16 md:py-24 border-b border-border/60">
+        <section id="capabilities" className="relative py-16 md:py-24 border-b border-border/60">
+            <SideRulers edges="ends" />
             <div className="container mx-auto max-w-6xl px-4 sm:px-6">
                 {/* Header */}
                 <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-10">

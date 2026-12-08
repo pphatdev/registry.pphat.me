@@ -4,49 +4,71 @@ import React, { useEffect, useRef, useState } from "react";
 
 const GAP = 24; // minor tick every 24px (same grid as the hero's TechField)
 const MAJOR = GAP * 4; // major tick + label every 96px
+const INK = "hsl(var(--muted-foreground) / 0.3)";
 
-const tick = (len: number, period: number) =>
-    ({
-        width: len,
-        backgroundImage: `repeating-linear-gradient(to bottom, hsl(var(--muted-foreground) / 0.3) 0 1px, transparent 1px ${period}px)`,
-    }) as React.CSSProperties;
+/** Repeating 1px ticks of `len` px, every `period` px, running along `dir`. */
+const ticks = (dir: "down" | "right", len: number, period: number): React.CSSProperties =>
+    dir === "down"
+        ? { width: len, backgroundImage: `repeating-linear-gradient(to bottom, ${INK} 0 1px, transparent 1px ${period}px)` }
+        : { height: len, backgroundImage: `repeating-linear-gradient(to right, ${INK} 0 1px, transparent 1px ${period}px)` };
+
+const LABEL = "hidden md:block absolute font-mono text-[9px] leading-none text-muted-foreground/30 tabular-nums";
 
 /**
- * Numbered rulers down both side edges of a `relative` section, matching the
- * rulers drawn on the hero backdrop: a tick every 24px, a longer tick with a
- * 4-digit pixel label every 96px. Labels hide below `md` to keep clear of content.
+ * Numbered rulers on the edges of a `relative` section, matching the rulers on
+ * the hero backdrop: a tick every 24px, a longer tick with a 4-digit pixel label
+ * every 96px. Labels hide below `md` to keep clear of content.
+ *  - edges="sides" (default): down the left and right edges, measuring top → bottom.
+ *  - edges="ends": along the top and bottom edges, measuring left → right.
  */
-export function SideRulers() {
+export function SideRulers({ edges = "sides" }: { edges?: "sides" | "ends" }) {
     const ref = useRef<HTMLDivElement>(null);
-    const [height, setHeight] = useState(0);
+    const [length, setLength] = useState(0);
+    const vertical = edges === "sides";
 
     useEffect(() => {
         const el = ref.current;
         if (!el) return;
-        const ro = new ResizeObserver(() => setHeight(el.offsetHeight));
+        const ro = new ResizeObserver(() => setLength(vertical ? el.offsetHeight : el.offsetWidth));
         ro.observe(el);
         return () => ro.disconnect();
-    }, []);
+    }, [vertical]);
 
-    const labels: number[] = [];
-    for (let y = MAJOR; y < height - 20; y += MAJOR) labels.push(y);
+    const marks: number[] = [];
+    for (let p = MAJOR; p < length - 20; p += MAJOR) marks.push(p);
+
+    if (vertical) {
+        return (
+            <div ref={ref} aria-hidden className="absolute inset-0 pointer-events-none select-none">
+                <span className="absolute left-0 inset-y-0" style={ticks("down", 5, GAP)} />
+                <span className="absolute left-0 inset-y-0" style={ticks("down", 10, MAJOR)} />
+                <span className="absolute right-0 inset-y-0" style={ticks("down", 5, GAP)} />
+                <span className="absolute right-0 inset-y-0" style={ticks("down", 10, MAJOR)} />
+                {marks.map(y => {
+                    const label = String(y).padStart(4, "0");
+                    return (
+                        <React.Fragment key={y}>
+                            <span className={`${LABEL} left-3.5 -translate-y-1/2`} style={{ top: y }}>{label}</span>
+                            <span className={`${LABEL} right-3.5 -translate-y-1/2`} style={{ top: y }}>{label}</span>
+                        </React.Fragment>
+                    );
+                })}
+            </div>
+        );
+    }
 
     return (
         <div ref={ref} aria-hidden className="absolute inset-0 pointer-events-none select-none">
-            <span className="absolute left-0 inset-y-0" style={tick(5, GAP)} />
-            <span className="absolute left-0 inset-y-0" style={tick(10, MAJOR)} />
-            <span className="absolute right-0 inset-y-0" style={tick(5, GAP)} />
-            <span className="absolute right-0 inset-y-0" style={tick(10, MAJOR)} />
-            {labels.map(y => {
-                const label = String(y).padStart(4, "0");
+            <span className="absolute top-0 inset-x-0" style={ticks("right", 5, GAP)} />
+            <span className="absolute top-0 inset-x-0" style={ticks("right", 10, MAJOR)} />
+            <span className="absolute bottom-0 inset-x-0" style={ticks("right", 5, GAP)} />
+            <span className="absolute bottom-0 inset-x-0" style={ticks("right", 10, MAJOR)} />
+            {marks.map(x => {
+                const label = String(x).padStart(4, "0");
                 return (
-                    <React.Fragment key={y}>
-                        <span className="hidden md:block absolute left-3.5 -translate-y-1/2 font-mono text-[9px] leading-none text-muted-foreground/30 tabular-nums" style={{ top: y }}>
-                            {label}
-                        </span>
-                        <span className="hidden md:block absolute right-3.5 -translate-y-1/2 font-mono text-[9px] leading-none text-muted-foreground/30 tabular-nums" style={{ top: y }}>
-                            {label}
-                        </span>
+                    <React.Fragment key={x}>
+                        <span className={`${LABEL} top-3.5 -translate-x-1/2`} style={{ left: x }}>{label}</span>
+                        <span className={`${LABEL} bottom-3.5 -translate-x-1/2`} style={{ left: x }}>{label}</span>
                     </React.Fragment>
                 );
             })}
