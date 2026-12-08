@@ -426,19 +426,14 @@ export default function CommandPalette() {
 
     return (
         <>
-            {/* Search Trigger Pill Button */}
+            {/* Search trigger */}
             <button
                 onClick={() => setIsOpen(true)}
-                className="relative flex items-center w-full px-3.5 py-2 text-xs font-mono bg-card/80 ring-1 ring-border/80 hover:ring-primary/50 rounded-none hover:bg-muted/40 transition-all text-muted-foreground group outline-none focus:ring-2 focus:ring-primary/50 shadow-xs cursor-pointer"
+                className="relative flex items-center gap-2.5 w-full h-10 pl-3 pr-1.5 font-mono text-xs border border-border bg-card/40 text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors outline-none focus-visible:border-foreground/50 cursor-pointer"
             >
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-primary shrink-0">
-                    <circle cx="11" cy="11" r="8" />
-                    <path d="m21 21-4.3-4.3" />
-                </svg>
-                <span className="flex-1 whitespace-nowrap text-left">Search docs & features...</span>
-                <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono bg-muted/60 border border-border/60 rounded-none text-muted-foreground group-hover:border-primary/30 group-hover:text-foreground transition-colors">
-                    <span className="text-[11px]">⌘</span>K
-                </kbd>
+                <span className="text-muted-foreground/70 select-none">$ find</span>
+                <span className="flex-1 whitespace-nowrap text-left text-muted-foreground/60">docs…</span>
+                <kbd className="hidden sm:inline-flex items-center h-6 px-1.5 border border-border text-[10px] text-muted-foreground">⌘K</kbd>
             </button>
 
             {/* Render Modal via Portal on Body */}

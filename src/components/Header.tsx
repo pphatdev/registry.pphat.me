@@ -59,7 +59,7 @@ type Mode = "left" | "top" | "right";
 /** Home docks the nav on the left rail only while its `#hero` is on screen. */
 const LEFT_RAIL_PAGES = ["/"];
 /** Pages (and their sub-pages) that keep the nav on the left rail the whole way down. */
-const ALWAYS_LEFT_PAGES = ["/icons"];
+const ALWAYS_LEFT_PAGES = ["/icons", "/docs"];
 
 /** Home sections that park the nav on the right rail while they span the middle of the screen. */
 const RIGHT_RAIL_SECTIONS = ["playground", "faq", "footer"];

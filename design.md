@@ -118,6 +118,25 @@ The home FAQ (`id="faq"`) reads like a technical manual, in the same square, hai
 - **Left, sticky on desktop (`lg:top-24`)**: a `// handbook` label, the h2 "The registry handbook", and a short intro. Below it, a bracketed **contents** panel lists each entry as `01 Install ······ setup` (number, short title, dotted leader, category tag), with an `NN / NN open` counter. Clicking an entry opens it and scrolls to it. The panel's footer reads `rev v1.5.1` (from the package), `license MIT` and `entries 05`. Under it, an `appendix · full FAQ →` link goes to `/faq`.
 - **Right**: one bracketed list of numbered entries. Each row shows `NN`, the question, its category tag, and a square `+` / `−` toggle. An open entry gets a muted fill and a left bar. Its answer shows inline code chips and a dark **reference block** (`ref NN`) with either shell commands (`$ …`), HTTP sources (`GET …`), or a small spec table (flags → file types → targets; license/account/API key). Entries open and close with a grid-rows height transition; all are open by default.
 
+## 📗 5c. Docs as a Technical Manual (`/docs`, `DocsSidebar.tsx`, `docs/[[...slug]]/page.tsx`)
+
+The nav stays docked on the left rail on all `/docs/*` pages (like `/icons`). On dock screens the page starts under where the top bar was (`dock:-mt-24`), and the sticky columns pin at `top-8`. Three columns across the **full width** (`px-4 sm:px-6 dock:px-24`, like the home playground), with side rulers (`SideRulers`). The old ambient glows, traffic-light dots and rounded pills are gone.
+- **Landing hero (`DocsHero.tsx`, `/docs` only)**: sits above the article.
+  - **Spec sheet:** a `// manual · v1.5.1` label, the page's only h1 "Documentation" (the MDX `# Introduction` drops to an h2 there), and a one-line intro.
+  - **Readouts:** a bracketed strip with `sections`, `pages`, `read` (total minutes across all pages) and `version`.
+  - **Quickstart:** a dark box (`InstallSwitch.tsx`) with an npm / pnpm / bun switch over a copyable `pphat init`.
+  - **Links:** `start with installation →` and `cli reference →`.
+- **Gutter ruler**: from `md` up, a single ruler (`SideRulers edges="left"`) runs down the gap between the contents and the article.
+- **Contents (left, sticky, `w-60`)**: a `$ find docs… ⌘K` trigger for the command palette, then one bracketed hairline panel. Sections are numbered `01`–`04` with dashed rules, and entries are numbered `01.1`, `01.2`… The current page is bold on `bg-muted/50`, with a green edge bar and a green index. Below `md` the panel folds into a `contents · {page} +/−` toggle.
+- **Article (center, fills the space between the rails, capped at `max-w-5xl` and centered)**:
+  - **Header:** a dashed header strip with a breadcrumb (`docs / icons / usage`), `N min read`, `rev YYYY-MM-DD` and `edit ↗` (GitHub source of the .mdx). Then the `// 02.1 · Icons` label and a large h1.
+  - **Headings:** h2s are auto-numbered (`01`, `02`… via a CSS counter), sit on a hairline rule, and get anchor ids with a hover `#` link. h3s are anchored too.
+  - **Text styles:** links are underlined in brand green. Blockquotes are `note` callouts with a green left edge. Bullet lists use short dashes, and ordered lists use mono `01` counters.
+  - **Code and tables:** inline code has square hairline chips. Tables have hairline cells and a mono uppercase header.
+  - **Commands and code blocks:** `CopyCode` is a full-width dark `$ command` line with a copy cell. Code fences (`DocsPre`) are dark blocks with a language label and a `copy` cell.
+  - **Footer:** a bracketed two-cell `← previous / next →` pager.
+- **On this page (right, `xl` only, sticky, `w-60`)**: `DocsToc` lists the article's h2 and h3. The one you're reading gets a green edge bar. It shows a read-progress percent and bar, and ends with a `back to top ↑` link.
+
 ## 🌐 6. Footer (`Footer.tsx`)
 
 A site-wide footer in the home page's tech style: square, hairline borders, mono uppercase labels, almost no brand green (one status square).
