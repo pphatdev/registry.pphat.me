@@ -271,7 +271,7 @@ function RepoRow({ repo, index, active, phase }: { repo: Repo; index: number; ac
     const k = KIND[repo.kind];
     return (
         <div
-            className={`relative flex items-center gap-2 h-11 pl-2 pr-2.5 border transition-colors duration-300 ${active ? k.soft : "border-border/50 bg-background/50"}`}
+            className={`relative flex items-center gap-2 h-11 pl-2 pr-2.5 border transition-colors duration-300 ${active ? k.soft : "border-zinc-600/50 bg-zinc-700/40"}`}
         >
             {active && <Brackets color={k.hex} size={7} inset={-3} />}
             {/* scan line while fetching */}
@@ -921,7 +921,7 @@ export function RegistryFlow() {
             <div aria-hidden className="relative hidden lg:block w-full" style={{ aspectRatio: `${W} / ${H}` }}>
                 {/* Cloud panel */}
                 <div
-                    className="absolute flex flex-col border border-border/70 bg-background/85 dark:bg-card/85 backdrop-blur-xl shadow-xl shadow-black/5 animate-fade-up motion-reduce:animate-none"
+                    className="absolute flex flex-col border border-zinc-600/60 bg-zinc-800/85 backdrop-blur-xl shadow-xl shadow-black/20 animate-fade-up motion-reduce:animate-none"
                     style={{ left: px(CLOUD.x), top: py(CLOUD.y), width: px(CLOUD.w), height: py(CLOUD.h), ...enter(0) }}
                 >
                     <TechGrid />

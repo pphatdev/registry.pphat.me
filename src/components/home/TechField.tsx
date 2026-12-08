@@ -11,7 +11,7 @@ import { useEffect, useRef } from "react";
  *    crosshair lines + a coordinate readout follow it.
  *  - Signals: short light streaks travel along major grid lines.
  *  - Activity: random cells on major lines flash and fade.
- *  - Rulers: tick marks with numbers down both side edges.
+ *  - Rulers: tick marks with numbers down both side edges and along the top.
  *
  * Runs at ~30fps only while on screen and the tab is visible; fully static
  * under prefers-reduced-motion.
@@ -205,6 +205,19 @@ export function TechField({ className = "" }: { className?: string }) {
                     ctx.fillText(label, width - 14, y);
                 }
             }
+
+            // 5b. ruler along the top edge (same ticks/labels as the sides, measuring x)
+            ctx.textBaseline = "top";
+            ctx.textAlign = "center";
+            for (let x = offX % GAP; x <= width; x += GAP) {
+                const isMajor = Math.abs(((x - offX) / GAP) % MAJOR) < 0.01;
+                const len = isMajor ? 10 : 5;
+                ctx.fillRect(Math.round(x), 0, 1, len);
+                if (isMajor && x > 48 && x < width - 48) {
+                    ctx.fillText(String(Math.round(x)).padStart(4, "0"), x, 14);
+                }
+            }
+            ctx.textBaseline = "middle";
 
             // 6. cursor HUD: dashed crosshair + coordinate readout
             if (pointer.inside && !reduced && pointer.x >= 0 && pointer.y >= 0 && pointer.x <= width && pointer.y <= height) {
