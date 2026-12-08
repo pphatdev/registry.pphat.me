@@ -140,7 +140,7 @@ The nav stays docked on the left rail on all `/docs/*` pages (like `/icons`). On
 ## 📰 5d. Blog as a Release Log (`/blog`, `BlogLog.tsx`, `BlogHeader.tsx`)
 
 The nav stays docked on the left rail on `/blog/*`. The layout is `max-w-6xl` with side rulers, and the old glows and pill badges are gone.
-- **Header (`BlogHeader`)**: an optional breadcrumb, a `// log` label, a big h1, the intro, and a bracketed readout strip on the index (`entries`, `releases`, `latest v1.5.1`, `updated`).
+- **Header (`BlogHeader`)**: an optional breadcrumb, a `// log` label, a big h1, the intro, and a bracketed readout strip on the index (`entries`, `releases`, `current v1.5.1`, `updated`).
 - **Category tabs (`BlogTabs`)**: one bracketed hairline bar with All / Release notes / … and their counts. The active tab is inverted, and an `rss` cell sits at the end.
 - **Featured (`FeaturedPost`)**: the newest post as a bracketed lead entry. A date column (`latest`, ISO date, `// category`, version chip) sits beside a large title, the excerpt, `#tags` and a green-ruled `read →`.
 - **Log (`PostLog`)**: the remaining posts as a git-log timeline under an `earlier ── N entries` rule. Each entry has a right-aligned ISO date and `#002`-style index, a vertical spine with square nodes (green on hover), then category + version chip, the title (green underline on hover), a two-line excerpt and tags. Category pages use the same log.

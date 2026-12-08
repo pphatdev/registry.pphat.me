@@ -51,7 +51,7 @@ export default function BlogIndexPage() {
                 readouts={[
                     ["entries", String(posts.length)],
                     ["releases", String(releases)],
-                    ["latest", `v${registryPkg.version}`],
+                    ["current", `v${registryPkg.version}`],
                     ["updated", latest?.date ?? "-"],
                 ]}
             />

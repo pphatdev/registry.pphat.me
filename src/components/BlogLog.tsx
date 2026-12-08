@@ -40,7 +40,7 @@ export function FeaturedPost({ post }: { post: BlogPostMeta }) {
             <Brackets size={12} inset={-1} />
             <div className="flex md:flex-col justify-between gap-4 p-5 border-b md:border-b-0 md:border-r border-border font-mono">
                 <div className="flex flex-col gap-1">
-                    <span className="text-[9px] uppercase tracking-widest text-muted-foreground">latest</span>
+                    <span className="text-[9px] uppercase tracking-widest text-muted-foreground">current</span>
                     <time dateTime={post.date} className="text-lg font-bold tabular-nums text-foreground">{post.date}</time>
                 </div>
                 <div className="flex flex-col items-end md:items-start gap-2 text-[10px] uppercase tracking-widest text-muted-foreground">
