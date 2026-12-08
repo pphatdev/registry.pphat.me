@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { ReactIcon } from "@/components/icons/react";
 import { NuxtIcon } from "@/components/icons/nuxt";
 import { Brackets } from "@/components/Brackets";
+import Link from "next/link";
 
 interface CopyDrawerProps {
     isOpen: boolean;
@@ -394,6 +395,12 @@ export default function CopyDrawer({ isOpen, onClose, icon, size, strokeWidth, c
                                 </span>
                             </div>
                             <div className="ml-auto flex items-stretch">
+                                <Link
+                                    href={`/icons/${name}`}
+                                    className="flex items-center gap-1.5 px-4 border-l border-border text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
+                                >
+                                    page<span aria-hidden>↗</span>
+                                </Link>
                                 {typeof downloadCount === "number" && downloadCount > 0 && (
                                     <div
                                         className="hidden sm:flex flex-col justify-center px-4 border-l border-border"
