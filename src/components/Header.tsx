@@ -58,7 +58,7 @@ type Mode = "left" | "top" | "right";
 
 /** Home docks the nav on the left rail only while its `#hero` is on screen. */
 const LEFT_RAIL_PAGES = ["/"];
-/** Pages that keep the nav on the left rail the whole way down. */
+/** Pages (and their sub-pages) that keep the nav on the left rail the whole way down. */
 const ALWAYS_LEFT_PAGES = ["/icons"];
 
 /** Home sections that park the nav on the right rail while they span the middle of the screen. */
@@ -208,7 +208,7 @@ export default function Header() {
     const isHome = pathname === "/";
     const railPage = LEFT_RAIL_PAGES.includes(pathname ?? "");
     const getSpeed = useScrollSpeed();
-    const alwaysLeft = ALWAYS_LEFT_PAGES.includes(pathname ?? "");
+    const alwaysLeft = ALWAYS_LEFT_PAGES.some(p => pathname === p || pathname?.startsWith(`${p}/`));
     const scrollMode = useNavMode(railPage, isHome);
     const { mode, k } = useSequencedMode(alwaysLeft ? "left" : scrollMode, getSpeed);
     const [navRef, navWidth] = useWidth<HTMLElement>();

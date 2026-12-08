@@ -1,10 +1,11 @@
 import { MetadataRoute } from "next";
 import { FLAT_DOCS } from "@/config/docs";
 import { getAllCategories, getAllPosts } from "@/lib/blog";
+import { getIconIndex } from "@/lib/icons";
 
 export const dynamic = "force-static";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.BASE_URL || "https://registry.pphat.me";
 
     const routes: MetadataRoute.Sitemap = [
@@ -73,5 +74,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority: 0.5,
     }));
 
-    return [...routes, ...docsRoutes, ...blogRoutes, ...categoryRoutes];
+    const iconRoutes: MetadataRoute.Sitemap = (await getIconIndex()).map((icon) => ({
+        url: `${baseUrl}/icons/${icon.name}`,
+        lastModified: new Date(),
+        changeFrequency: "monthly",
+        priority: 0.6,
+    }));
+
+    return [...routes, ...docsRoutes, ...blogRoutes, ...categoryRoutes, ...iconRoutes];
 }
