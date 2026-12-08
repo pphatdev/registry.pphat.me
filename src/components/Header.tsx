@@ -6,106 +6,80 @@ import { usePathname } from "next/navigation";
 import ThemeToggle from "./ThemeToggle";
 import { GithubIcon } from "./icons/github";
 
+/** Must match the `dock` custom variant in globals.css. */
+const DOCK_QUERY = "(min-width: 64rem) and (min-height: 42.5rem)";
+/** Docked bar: 48px tall, 20px above the bottom edge → top = 100svh - 68px. */
+const DOCK_OFFSET = 68;
+/** Fixed bar sits at top-4 (16px) on ≥sm screens. */
+const STICK_TOP = 16;
+
+const links = [
+    { label: "Home", href: "/", exact: true },
+    { label: "Icons", href: "/icons" },
+    { label: "Docs", href: "/docs" },
+    { label: "Blog", href: "/blog" },
+];
+
 export default function Header() {
     const pathname = usePathname();
-    const [scrolled, setScrolled] = useState(false);
+    const isHome = pathname === "/";
+    // Home only: the bar starts docked at the bottom-center of the first screen
+    // and scrolls up with the page; once it reaches the top it sticks there.
+    const [stuck, setStuck] = useState(false);
 
     useEffect(() => {
-        const handleScroll = () => {
-            if (window.scrollY > 20) {
-                setScrolled(true);
-            } else {
-                setScrolled(false);
-            }
+        const dockMQ = window.matchMedia(DOCK_QUERY);
+        const update = () => setStuck(dockMQ.matches && window.scrollY >= window.innerHeight - DOCK_OFFSET - STICK_TOP);
+        update();
+        window.addEventListener("scroll", update, { passive: true });
+        window.addEventListener("resize", update);
+        return () => {
+            window.removeEventListener("scroll", update);
+            window.removeEventListener("resize", update);
         };
-
-        window.addEventListener("scroll", handleScroll);
-        return () => window.removeEventListener("scroll", handleScroll);
     }, []);
 
-    const links = [
-        // { label: "Registry Hub", href: "/", exact: true },
-        { label: "Icons", href: "/icons", exact: false },
-        { label: "Docs", href: "/docs", exact: false },
-        { label: "Blog", href: "/blog", exact: false },
-    ];
+    const docked = isHome && !stuck;
 
     return (
         <header
-            className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] sm:w-[95%] max-w-6xl rounded-none h-16 flex items-center justify-between px-4 sm:px-6 transition-all duration-300 ${scrolled
-                    ? "bg-background/10 backdrop-blur-xl border border-border/80"
-                    : "border border-transparent"
-                }`}
+            className={`fixed top-3 sm:top-4 inset-x-0 z-50 flex justify-center px-3 pointer-events-none ${docked ? "dock:absolute! dock:top-[calc(100svh-4.25rem)]!" : ""}`}
         >
-            {/* Left: Logo & Branding */}
-            <div className="flex items-center gap-2.5">
-                <Link href="/" className="flex flex-col items-center justify-center group leading-none">
-                    <div className="relative h-14 shrink-0 flex items-center justify-center pb-2">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src="/logo-dark.png"
-                            alt="pphat.me logo"
-                            width={32}
-                            height={32}
-                            className="w-14 h-14 object-contain hidden dark:block"
-                        />
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src="/logo-light.png"
-                            alt="pphat.me logo"
-                            width={32}
-                            height={32}
-                            className="w-14 h-14 object-contain dark:hidden"
-                        />
-                        <span className="font-bold z-50 py-1 absolute left-1/2 -translate-x-1/2 bottom-2 text-[9px] px-1.5 rounded-none bg-primary text-primary-foreground leading-none whitespace-nowrap">
-                            Registry
-                        </span>
-                    </div>
-                </Link>
-            </div>
-
-            {/* Right: Navigation Menu Items & Controls */}
-            <div className="flex items-center gap-3 sm:gap-4">
-                <div className="hidden md:flex items-center gap-1.5">
-                    {links.map((link) => {
-                        const isActive = link.exact
-                            ? pathname === link.href
-                            : pathname?.startsWith(link.href);
-
-                        return (
-                            <Link
-                                key={link.label}
-                                href={link.href}
-                                className={`group relative inline-flex items-center justify-center h-9 px-4 rounded-none text-sm font-semibold transition-all duration-300 ${
-                                    isActive
-                                        ? "text-primary"
-                                        : "text-muted-foreground hover:text-foreground"
+            <nav
+                aria-label="Main"
+                className="pointer-events-auto h-12 flex items-center gap-1 p-1.5 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/20 ring-1 ring-inset ring-white/15"
+            >
+                {links.map((link) => {
+                    const isActive = link.exact ? pathname === link.href : pathname?.startsWith(link.href);
+                    return (
+                        <Link
+                            key={link.href}
+                            href={link.href}
+                            aria-current={isActive ? "page" : undefined}
+                            className={`h-9 px-3.5 sm:px-4 inline-flex items-center rounded-full text-[13px] font-bold transition-colors duration-200 ${isActive
+                                ? "bg-primary-foreground text-primary shadow-sm"
+                                : "text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/12"
                                 }`}
-                            >
-                                {isActive ? (
-                                    <div className="absolute inset-0 rounded-none bg-primary/10 border border-primary/25 shadow-sm shadow-primary/10" />
-                                ) : (
-                                    <div className="absolute inset-0 rounded-none bg-muted/70 dark:bg-muted/50 border border-border/50 opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 ease-out" />
-                                )}
-                                <div className="absolute inset-0 rounded-none bg-linear-to-r from-primary/15 to-emerald-400/15 opacity-0 blur-xs group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-                                <span className="relative z-10 flex items-center justify-center gap-1.5 transition-transform duration-200 group-hover:scale-[1.02] leading-none">
-                                    {link.label}
-                                </span>
-                            </Link>
-                        );
-                    })}
-                </div>
-                <ThemeToggle />
+                        >
+                            {link.label}
+                        </Link>
+                    );
+                })}
+
+                <span className="w-px h-5 bg-primary-foreground/25 mx-1" aria-hidden />
+
+                <ThemeToggle className="w-9 h-9 rounded-full text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/12" />
                 <a
                     href="https://github.com/pphatdev/registry"
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center justify-center w-8 h-8 rounded-none bg-muted text-foreground hover:bg-primary/10 hover:text-primary transition-all duration-200 hover:scale-105"
+                    className="flex items-center justify-center w-9 h-9 rounded-full text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/12 transition-colors"
                     title="GitHub"
+                    aria-label="GitHub repository"
                 >
                     <GithubIcon width={16} height={16} />
                 </a>
-            </div>
+            </nav>
         </header>
     );
 }

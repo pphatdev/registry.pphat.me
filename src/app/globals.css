@@ -2,6 +2,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Home navbar docks at the bottom of the hero only where the hero fits one screen */
+@custom-variant dock (@media (min-width: 64rem) and (min-height: 42.5rem));
+
 :root {
     color-scheme: light;
 
@@ -105,6 +108,50 @@
     --animate-ripple: ripple 2s cubic-bezier(0, 0.2, 0.8, 1) infinite;
     --animate-fade-up: fade-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     --animate-blink: blink 1s step-end infinite;
+    --animate-flow-y: flow-y 1.1s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+/* Registry flow: packet travelling along a beam */
+@keyframes flow-y {
+    0% { top: 0%; opacity: 0; }
+    15% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+}
+
+/* Registry flow: paths draw themselves in on first paint (needs pathLength=1) */
+@keyframes flow-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+.flow-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: flow-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+/* Registry flow: editor panel rises into the machine window */
+@keyframes panel-up {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* Registry flow: scan line across the hub chip while transforming */
+@keyframes scan-y {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(300%); }
+}
+
+/* Registry flow: light sweep across the repo being fetched */
+@keyframes shimmer {
+    to { transform: translateX(300%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flow-draw {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
 }
 
 @keyframes pulse-slow {
