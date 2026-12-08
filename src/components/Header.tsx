@@ -56,8 +56,10 @@ function useScrollSpeed() {
 
 type Mode = "left" | "top" | "right";
 
-/** Pages whose `#hero` docks the nav on the left rail while it is on screen. */
-const LEFT_RAIL_PAGES = ["/", "/icons"];
+/** Home docks the nav on the left rail only while its `#hero` is on screen. */
+const LEFT_RAIL_PAGES = ["/"];
+/** Pages (and their sub-pages) that keep the nav on the left rail the whole way down. */
+const ALWAYS_LEFT_PAGES = ["/icons", "/docs"];
 
 /** Home sections that park the nav on the right rail while they span the middle of the screen. */
 const RIGHT_RAIL_SECTIONS = ["playground", "faq", "footer"];
@@ -189,7 +191,7 @@ const PLACE: Record<Mode, string> = {
 /**
  * Navigation: one bar that moves between three positions.
  *  - top:   horizontal, centred at the top of the screen (every page, every size).
- *  - left:  home and /icons, while the hero is on screen: a rail 24px from the left edge.
+ *  - left:  home while the hero is on screen; /icons all the way down: a rail 24px from the left edge.
  *  - right: home, from the playground through the footer: a rail 24px
  *           from the right edge.
  * Rails exist only on wide, tall screens (`dock` variant: ≥82rem × ≥680px).
@@ -206,7 +208,9 @@ export default function Header() {
     const isHome = pathname === "/";
     const railPage = LEFT_RAIL_PAGES.includes(pathname ?? "");
     const getSpeed = useScrollSpeed();
-    const { mode, k } = useSequencedMode(useNavMode(railPage, isHome), getSpeed);
+    const alwaysLeft = ALWAYS_LEFT_PAGES.some(p => pathname === p || pathname?.startsWith(`${p}/`));
+    const scrollMode = useNavMode(railPage, isHome);
+    const { mode, k } = useSequencedMode(alwaysLeft ? "left" : scrollMode, getSpeed);
     const [navRef, navWidth] = useWidth<HTMLElement>();
     // An odd width would put half the bar (centering, rail placement) on a half pixel.
     const evenWidth = navWidth === null ? undefined : navWidth + (navWidth % 2);

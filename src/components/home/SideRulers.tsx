@@ -20,11 +20,13 @@ const LABEL = "hidden md:block absolute font-mono text-[9px] leading-none text-m
  * every 96px. Labels hide below `md` to keep clear of content.
  *  - edges="sides" (default): down the left and right edges, measuring top → bottom.
  *  - edges="ends": along the top and bottom edges, measuring left → right.
+ *  - edges="top" / "bottom": along that one edge only.
+ *  - edges="left" / "right": down that one edge only.
  */
-export function SideRulers({ edges = "sides" }: { edges?: "sides" | "ends" }) {
+export function SideRulers({ edges = "sides" }: { edges?: "sides" | "ends" | "top" | "bottom" | "left" | "right" }) {
     const ref = useRef<HTMLDivElement>(null);
     const [length, setLength] = useState(0);
-    const vertical = edges === "sides";
+    const vertical = edges === "sides" || edges === "left" || edges === "right";
 
     useEffect(() => {
         const el = ref.current;
@@ -38,18 +40,20 @@ export function SideRulers({ edges = "sides" }: { edges?: "sides" | "ends" }) {
     for (let p = MAJOR; p < length - 20; p += MAJOR) marks.push(p);
 
     if (vertical) {
+        const left = edges !== "right";
+        const right = edges !== "left";
         return (
             <div ref={ref} aria-hidden className="absolute inset-0 pointer-events-none select-none">
-                <span className="absolute left-0 inset-y-0" style={ticks("down", 5, GAP)} />
-                <span className="absolute left-0 inset-y-0" style={ticks("down", 10, MAJOR)} />
-                <span className="absolute right-0 inset-y-0" style={ticks("down", 5, GAP)} />
-                <span className="absolute right-0 inset-y-0" style={ticks("down", 10, MAJOR)} />
+                {left && <span className="absolute left-0 inset-y-0" style={ticks("down", 5, GAP)} />}
+                {left && <span className="absolute left-0 inset-y-0" style={ticks("down", 10, MAJOR)} />}
+                {right && <span className="absolute right-0 inset-y-0" style={ticks("down", 5, GAP)} />}
+                {right && <span className="absolute right-0 inset-y-0" style={ticks("down", 10, MAJOR)} />}
                 {marks.map(y => {
                     const label = String(y).padStart(4, "0");
                     return (
                         <React.Fragment key={y}>
-                            <span className={`${LABEL} left-3.5 -translate-y-1/2`} style={{ top: y }}>{label}</span>
-                            <span className={`${LABEL} right-3.5 -translate-y-1/2`} style={{ top: y }}>{label}</span>
+                            {left && <span className={`${LABEL} left-3.5 -translate-y-1/2`} style={{ top: y }}>{label}</span>}
+                            {right && <span className={`${LABEL} right-3.5 -translate-y-1/2`} style={{ top: y }}>{label}</span>}
                         </React.Fragment>
                     );
                 })}
@@ -57,18 +61,28 @@ export function SideRulers({ edges = "sides" }: { edges?: "sides" | "ends" }) {
         );
     }
 
+    const top = edges !== "bottom";
+    const bottom = edges !== "top";
     return (
         <div ref={ref} aria-hidden className="absolute inset-0 pointer-events-none select-none">
-            <span className="absolute top-0 inset-x-0" style={ticks("right", 5, GAP)} />
-            <span className="absolute top-0 inset-x-0" style={ticks("right", 10, MAJOR)} />
-            <span className="absolute bottom-0 inset-x-0" style={ticks("right", 5, GAP)} />
-            <span className="absolute bottom-0 inset-x-0" style={ticks("right", 10, MAJOR)} />
+            {top && (
+                <>
+                    <span className="absolute top-0 inset-x-0" style={ticks("right", 5, GAP)} />
+                    <span className="absolute top-0 inset-x-0" style={ticks("right", 10, MAJOR)} />
+                </>
+            )}
+            {bottom && (
+                <>
+                    <span className="absolute bottom-0 inset-x-0" style={ticks("right", 5, GAP)} />
+                    <span className="absolute bottom-0 inset-x-0" style={ticks("right", 10, MAJOR)} />
+                </>
+            )}
             {marks.map(x => {
                 const label = String(x).padStart(4, "0");
                 return (
                     <React.Fragment key={x}>
-                        <span className={`${LABEL} top-3.5 -translate-x-1/2`} style={{ left: x }}>{label}</span>
-                        <span className={`${LABEL} bottom-3.5 -translate-x-1/2`} style={{ left: x }}>{label}</span>
+                        {top && <span className={`${LABEL} top-3.5 -translate-x-1/2`} style={{ left: x }}>{label}</span>}
+                        {bottom && <span className={`${LABEL} bottom-3.5 -translate-x-1/2`} style={{ left: x }}>{label}</span>}
                     </React.Fragment>
                 );
             })}

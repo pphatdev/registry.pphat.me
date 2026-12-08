@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Brackets } from "./Brackets";
 import { SideRulers } from "./home/SideRulers";
+import { ChipBackdrop } from "./ChipBackdrop";
+import { FloatingGlyphs } from "./home/FloatingGlyphs";
 import { sanitizeSvg } from "@/lib/sanitize-svg";
 import registryPkg from "@pphatdev/registry/package.json";
 
@@ -103,8 +105,17 @@ export default function Hero() {
     const focusedCmd = focused ? addCmd(pkg, focused.name) : "";
 
     return (
-        <section id="hero" className="relative pt-12 sm:pt-16 pb-14 sm:pb-20 md:min-h-[calc(100svh-6rem)] md:flex md:flex-col md:justify-center dock:-mt-24 dock:min-h-svh dock:pt-20 dock:pb-16 border-b border-border/60 overflow-hidden">
+        <section id="hero" className="isolate relative pt-12 sm:pt-16 pb-14 sm:pb-20 md:min-h-[calc(100svh-6rem)] md:flex md:flex-col md:justify-center dock:-mt-24 dock:min-h-svh dock:pt-20 dock:pb-16 border-b border-border/60 overflow-hidden">
             <SideRulers />
+            <SideRulers edges="bottom" />
+            {/* same floating tech glyphs as the home hero; the two on the right-middle would sit on the chip */}
+            <div aria-hidden className="absolute inset-0 -z-10 pointer-events-none">
+                <FloatingGlyphs skip={["srv", "stack"]} />
+            </div>
+            {/* registry chip from the home hero, parked in the right gutter on very wide screens */}
+            <div aria-hidden className="absolute top-1/2 right-[calc((100%-72rem)/4)] translate-x-1/2 -translate-y-1/2 hidden min-[100rem]:block -z-10">
+                <ChipBackdrop className="relative" />
+            </div>
 
             <div className="container mx-auto max-w-6xl px-4 sm:px-6">
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] gap-10 lg:gap-14 items-center">

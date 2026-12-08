@@ -1,53 +1,75 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import CommandPalette from "./CommandPalette";
-import { DOCS_CONFIG } from "@/config/docs";
+import { Brackets } from "./Brackets";
+import { DOCS_CONFIG, FLAT_DOCS } from "@/config/docs";
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Docs contents in the handbook style: a `$ find` search, then numbered
+ * sections (01, 02…) with numbered entries (01.1, 01.2…). The current page gets
+ * a green edge bar. Below `md` it folds into a "contents" toggle.
+ */
 export default function DocsSidebar() {
     const pathname = usePathname();
+    const [open, setOpen] = useState(false);
+    const current = FLAT_DOCS.find(d => d.href === pathname);
 
     return (
-        <aside className="w-full md:w-64 shrink-0">
-            <div className="sticky top-24 space-y-6">
+        <aside className="w-full md:w-60 shrink-0">
+            <div className="md:sticky md:top-24 dock:top-8 flex flex-col gap-3 md:max-h-[calc(100svh-7rem)] dock:max-h-[calc(100svh-4rem)]">
                 <CommandPalette />
 
-                {DOCS_CONFIG.map((group) => (
-                    <div key={group.title} className="rounded-none bg-card/80 border border-border/60 space-y-3.5 dark:shadow-xl backdrop-blur-xl">
-                        <div className="flex px-5 pt-2.5 items-center gap-2 pb-2 border-b border-border/30">
-                            <div className="p-1.5 rounded-none bg-primary/10 text-primary border border-primary/20">
-                                {group.icon}
-                            </div>
-                            <h4 className="text-[11px] font-mono font-bold text-foreground uppercase tracking-wider">{group.title}</h4>
-                        </div>
+                <div className="relative border border-border bg-card/40 font-mono flex flex-col min-h-0">
+                    <Brackets size={8} inset={-1} />
+                    <button
+                        type="button"
+                        onClick={() => setOpen(o => !o)}
+                        aria-expanded={open}
+                        className="flex items-center justify-between h-9 px-3 border-b border-border text-[10px] uppercase tracking-widest text-muted-foreground md:cursor-default"
+                    >
+                        <span>
+                            <span className="text-foreground font-bold">contents</span>
+                            <span className="md:hidden normal-case tracking-normal"> · {current?.title ?? "docs"}</span>
+                        </span>
+                        <span className="tabular-nums md:hidden">{open ? "−" : "+"}</span>
+                        <span className="tabular-nums hidden md:inline">{FLAT_DOCS.length}</span>
+                    </button>
 
-                        <nav className="flex px-5 pb-3 flex-col gap-1.5">
-                            {group.items.map((link) => {
-                                const isActive = pathname === link.href;
-                                return (
-                                    <Link 
-                                        key={link.href} 
-                                        href={link.href} 
-                                        aria-current={isActive ? "page" : undefined}
-                                        className={`w-full px-3 py-2 text-xs font-mono rounded-none transition-all cursor-pointer flex items-center justify-between ${
-                                            isActive 
-                                                ? "bg-primary/10 text-primary border border-primary/30 font-bold shadow-xs" 
-                                                : "bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground border border-transparent"
-                                        }`}
-                                    >
-                                        <div className="flex items-center gap-2.5">
-                                            <span className={isActive ? "text-primary" : "text-muted-foreground/70"}>
-                                                {link.icon}
+                    <nav aria-label="Docs" className={`${open ? "flex" : "hidden"} md:flex flex-col py-2 overflow-y-auto [scrollbar-width:thin]`}>
+                        {DOCS_CONFIG.map((group, g) => (
+                            <div key={group.title} className="flex flex-col pb-2">
+                                <h4 className="flex items-center gap-2 px-3 pt-2 pb-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                                    <span className="text-muted-foreground/50 tabular-nums">{pad(g + 1)}</span>
+                                    <span className="text-foreground font-bold truncate">{group.title}</span>
+                                    <span className="flex-1 border-t border-dashed border-border" />
+                                </h4>
+                                {group.items.map((link, i) => {
+                                    const active = pathname === link.href;
+                                    return (
+                                        <Link
+                                            key={link.href}
+                                            href={link.href}
+                                            onClick={() => setOpen(false)}
+                                            aria-current={active ? "page" : undefined}
+                                            className={`relative flex items-center gap-2.5 h-8 px-3 text-xs transition-colors ${active ? "bg-muted/50 text-foreground font-bold" : "text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
+                                        >
+                                            {active && <span aria-hidden className="absolute left-0 inset-y-1 w-0.5 bg-primary" />}
+                                            <span className={`text-[10px] tabular-nums ${active ? "text-primary" : "text-muted-foreground/50"}`}>
+                                                {pad(g + 1)}.{i + 1}
                                             </span>
-                                            <span>{link.title}</span>
-                                        </div>
-                                    </Link>
-                                );
-                            })}
-                        </nav>
-                    </div>
-                ))}
+                                            <span className="truncate">{link.title}</span>
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        ))}
+                    </nav>
+                </div>
             </div>
         </aside>
     );

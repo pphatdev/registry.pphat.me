@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
+import remarkGfm from "remark-gfm";
 import type { Metadata } from "next";
 
 import { mdxComponents } from "@/components/MdxContent";
@@ -172,7 +173,7 @@ export default async function BlogPostPage({
 
             {/* Post body */}
             <div className="max-w-none">
-                <MDXRemote source={post.content} components={mdxComponents} />
+                <MDXRemote source={post.content} components={mdxComponents} options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }} />
             </div>
 
             {/* Pagination */}
