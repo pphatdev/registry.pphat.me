@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ThemeToggle from "./ThemeToggle";
@@ -16,23 +16,65 @@ const links = [
 
 const GITHUB_URL = "https://github.com/pphatdev/registry";
 const index = (i: number) => String(i + 1).padStart(2, "0");
-/* Rail ⇄ bar morph runs in two steps: swing (rotate + top) and slide (left + translate). */
+/*
+ * Rail ⇄ bar morph runs in two steps: swing (rotate + top) and slide (left + translate).
+ * Base timings below are scaled per move by the scroll speed (see `speedScale`).
+ */
 const EASE = "cubic-bezier(0.65,0,0.35,1)";
 const SWING_MS = 450;
 const SLIDE_MS = 500;
-const swing = (delay: number) => `top ${SWING_MS}ms ${EASE} ${delay}ms, rotate ${SWING_MS}ms ${EASE} ${delay}ms`;
-const slide = (delay: number) => `left ${SLIDE_MS}ms ${EASE} ${delay}ms, translate ${SLIDE_MS}ms ${EASE} ${delay}ms`;
+const swing = (ms: number, delay: number) => `top ${ms}ms ${EASE} ${delay}ms, rotate ${ms}ms ${EASE} ${delay}ms`;
+const slide = (ms: number, delay: number) => `left ${ms}ms ${EASE} ${delay}ms, translate ${ms}ms ${EASE} ${delay}ms`;
 
-/** True once the home hero's bottom edge has scrolled up past the top of the screen. */
-function usePastHero(enabled: boolean) {
-    const [past, setPast] = useState(false);
+/**
+ * Duration multiplier from scroll speed (px/ms): a page that has stopped or is
+ * drifting gets a relaxed move (1.3×); a normal wheel scroll (~1 px/ms) about the
+ * base speed; a fast fling or section jump (≥ 6 px/ms) the quickest move (0.35×).
+ */
+const speedScale = (v: number) => Math.min(1.3, Math.max(0.35, 1.3 / (1 + 0.35 * v)));
+
+/** Recent scroll speed in px/ms (smoothed; 0 once the page has been still for 250ms). */
+function useScrollSpeed() {
+    const s = useRef({ y: 0, t: 0, v: 0 });
+    useEffect(() => {
+        const st = s.current;
+        st.y = window.scrollY;
+        st.t = performance.now();
+        const onScroll = () => {
+            const now = performance.now();
+            const dt = Math.max(1, now - st.t);
+            const v = Math.abs(window.scrollY - st.y) / dt;
+            st.v = dt > 200 ? v : st.v * 0.6 + v * 0.4;
+            st.y = window.scrollY;
+            st.t = now;
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
+    return useCallback(() => (performance.now() - s.current.t > 250 ? 0 : s.current.v), []);
+}
+
+type Mode = "left" | "top" | "right";
+
+/**
+ * Where the home nav sits, from the scroll position:
+ *  - left:  the hero is still on screen (its bottom edge is below the bar).
+ *  - right: the playground section spans the middle of the screen.
+ *  - top:   anywhere else.
+ */
+function useNavMode(enabled: boolean): Mode {
+    const [mode, setMode] = useState<Mode>("left");
     useEffect(() => {
         if (!enabled) return;
         let frame = 0;
         const update = () => {
             frame = 0;
-            const hero = document.getElementById("hero");
-            setPast(hero ? hero.getBoundingClientRect().bottom <= 80 : false);
+            const hero = document.getElementById("hero")?.getBoundingClientRect();
+            const play = document.getElementById("playground")?.getBoundingClientRect();
+            const mid = window.innerHeight / 2;
+            if (hero && hero.bottom > 80) setMode("left");
+            else if (play && play.top <= mid && play.bottom >= mid) setMode("right");
+            else setMode("top");
         };
         const onScroll = () => {
             if (!frame) frame = requestAnimationFrame(update);
@@ -46,10 +88,41 @@ function usePastHero(enabled: boolean) {
             window.removeEventListener("resize", onScroll);
         };
     }, [enabled]);
-    return enabled && past;
+    return enabled ? mode : "top";
 }
 
-/** Layout width of the bar (unaffected by rotation), used to centre the rail vertically. */
+/** Time one move takes (slide + swing, overlapped). */
+const MOVE_MS = SLIDE_MS + SWING_MS - 50;
+/** How long a new position must hold before the bar reacts (skips sections scrolled straight past). */
+const SETTLE_MS = 140;
+
+/**
+ * Turns the scroll-driven target into a calm sequence of moves:
+ *  - waits until the target has held for SETTLE_MS,
+ *  - never starts a move while the previous one is still running,
+ *  - goes left ⇄ right through the top bar, so the pivot only changes while flat.
+ * Fast scrolling or jumping to a section therefore plays whole moves, one after another.
+ */
+function useSequencedMode(target: Mode, getSpeed: () => number) {
+    const [move, setMove] = useState<{ mode: Mode; k: number }>({ mode: target, k: 1 });
+    const busyUntil = useRef(0);
+    const shown = move.mode;
+    useEffect(() => {
+        if (shown === target) return;
+        const next: Mode = shown !== "top" && target !== "top" ? "top" : target;
+        const wait = Math.max(SETTLE_MS * speedScale(getSpeed()), busyUntil.current - Date.now());
+        const t = setTimeout(() => {
+            // Speed is read as the move starts, so it matches how the page is moving now.
+            const k = speedScale(getSpeed());
+            busyUntil.current = Date.now() + MOVE_MS * k;
+            setMove({ mode: next, k });
+        }, wait);
+        return () => clearTimeout(t);
+    }, [target, shown, getSpeed]);
+    return move;
+}
+
+/** Layout width of the bar (unaffected by rotation), used to place the rails. */
 function useWidth<T extends HTMLElement>() {
     const ref = useRef<T>(null);
     const [width, setWidth] = useState<number | null>(null);
@@ -64,100 +137,131 @@ function useWidth<T extends HTMLElement>() {
 }
 
 /**
- * Follows `rail`, but flips only after a short fade so the icon group can switch
- * ends of the bar while invisible.
+ * Follows `mode`, but switches only after a short fade so the icon group and the
+ * indicator can change places while invisible.
  */
-function useRailLayout(rail: boolean) {
-    const [layout, setLayout] = useState(rail);
+function useLayout(mode: Mode) {
+    const [layout, setLayout] = useState(mode);
     const [fading, setFading] = useState(false);
     useEffect(() => {
-        if (layout === rail) {
+        if (layout === mode) {
             const t = setTimeout(() => setFading(false), 0);
             return () => clearTimeout(t);
         }
         const fadeOut = setTimeout(() => setFading(true), 0);
         const swap = setTimeout(() => {
-            setLayout(rail);
+            setLayout(mode);
             setFading(false);
         }, 160);
         return () => {
             clearTimeout(fadeOut);
             clearTimeout(swap);
         };
-    }, [rail, layout]);
-    return { rail: layout, fading };
+    }, [mode, layout]);
+    return { layout, fading };
 }
 
+/*
+ * Positions (dock only for the rails). Both rails are the bar turned -90°, so text
+ * reads bottom → top. Left rail pivots on the bar's top-left corner, right rail on
+ * its bottom-right corner, so each swings out of the matching top corner.
+ */
+const PLACE: Record<Mode, string> = {
+    top: "",
+    left: "dock:left-6 dock:top-[calc(50vh+var(--nav-w)/2)] dock:-rotate-90 dock:translate-x-0",
+    right: "dock:left-[calc(100%-24px-var(--nav-w))] dock:top-[calc(50vh-48px-var(--nav-w)/2)] dock:-rotate-90 dock:translate-x-0",
+};
+
 /**
- * Navigation: one bar that morphs between two positions.
- *  - Top: horizontal, centred at the top of the screen (every page, every size).
- *  - Rail: on home, on wide, tall screens (`dock` variant: ≥82rem × ≥680px), while
- *    the hero is on screen. The same bar is rotated 90° counter-clockwise about its
- *    top-left corner and parked 24px from the left edge, vertically centred, so text
- *    reads bottom → top: Blog at the top, Home, then theme + GitHub at the bottom.
- *    In rail layout the icon group moves to the bar's start (it fades out while it
- *    switches ends), the indicator moves to the top edge (the rail's left edge),
- *    and the icons counter-rotate to stay upright.
- * Leaving the hero: (1) the rail swings up into a horizontal bar at the top-left,
- * then (2) slides right to the top centre. Returning plays it backwards.
+ * Navigation: one bar that moves between three positions.
+ *  - top:   horizontal, centred at the top of the screen (every page, every size).
+ *  - left:  home, while the hero is on screen: a rail 24px from the left edge.
+ *  - right: home, while the playground is on screen: a rail 24px from the right edge.
+ * Rails exist only on wide, tall screens (`dock` variant: ≥82rem × ≥680px).
+ * The left rail reads bottom → top (Blog at the top, Home, then theme + GitHub).
+ * The right rail is the same rail flipped 180°: it reads top → bottom (Home at the
+ * top, Blog, then theme + GitHub). Each keeps the indicator on its outer edge, and
+ * the icons counter-rotate to stay upright.
+ * Into a rail: slide to that top corner, then swing down. Out of a rail: the same
+ * steps backwards. On the right the menu links flip 180° instantly mid-swing.
  * Always dark (`dark` class) to match the hero.
  */
 export default function Header() {
     const pathname = usePathname();
     const isHome = pathname === "/";
-    const pastHero = usePastHero(isHome);
-    const rail = isHome && !pastHero;
+    const getSpeed = useScrollSpeed();
+    const { mode, k } = useSequencedMode(useNavMode(isHome), getSpeed);
     const [navRef, navWidth] = useWidth<HTMLElement>();
-    const layoutRail = useRailLayout(rail);
+    const { layout, fading } = useLayout(mode);
     const isActive = (l: (typeof links)[number]) => (l.exact ? pathname === l.href : pathname?.startsWith(l.href));
 
+    // The pivot follows the last rail side, so it only changes while the bar is flat.
+    const [side, setSide] = useState<"left" | "right">("left");
+    if (mode !== "top" && mode !== side) setSide(mode);
+
+    const rail = mode !== "top";
+    const flip = mode === "right";
+    /* Step timing, scaled by scroll speed (k). Into a rail: slide → swing. Back to the top: swing → slide. */
+    const swingMs = Math.round(SWING_MS * k);
+    const slideMs = Math.round(SLIDE_MS * k);
+    const swingDelay = rail ? Math.round((SLIDE_MS - 50) * k) : 0;
+    const slideDelay = rail ? 0 : Math.round((SWING_MS - 70) * k);
+    const ready = navWidth !== null;
+    const transition = ready ? `${slide(slideMs, slideDelay)}, ${swing(swingMs, swingDelay)}` : "none";
     /*
-     * The pivot is the bar's top-left corner. Rotated -90° the bar stands up from there,
-     * so the rail's bottom sits at the box's `top`.
+     * The right rail's links flip 180° with no animation of their own: a 0s
+     * transition delayed to mid-swing, so they switch while the bar is diagonal.
      */
-    const place = rail ? "dock:left-6 dock:top-[calc(50vh+var(--nav-w)/2)] dock:-rotate-90 dock:translate-x-0" : "";
-    // Going to the rail: slide back to the corner, then swing down. Going to the top: swing up, then slide over.
-    const transition = navWidth === null ? "none" : rail ? `${slide(0)}, ${swing(SLIDE_MS - 50)}` : `${swing(0)}, ${slide(SWING_MS - 70)}`;
-    const swingDelay = rail ? SLIDE_MS - 50 : 0;
+    const flipStyle = { transition: ready ? `rotate 0s linear ${swingDelay + Math.round(swingMs / 2)}ms` : "none" };
+    // Icons stay upright: their wrapper undoes the swing.
     const upright = rail ? "dock:rotate-90" : "";
-    /* Rail layout (dock only): icons first, indicator on the top edge. Parts that move fade while they switch. */
-    const swapFade = `transition-opacity duration-150 ${layoutRail.fading ? "dock:opacity-0" : ""}`;
-    const groupOrder = layoutRail.rail ? "dock:-order-2" : "";
-    const dividerOrder = layoutRail.rail ? "dock:-order-1" : "";
-    const edge = layoutRail.rail ? "bottom-0 dock:top-0 dock:bottom-auto" : "bottom-0";
-    const uprightStyle = { transition: navWidth === null ? "none" : `rotate ${SWING_MS}ms ${EASE} ${swingDelay}ms` };
+    const uprightStyle = { transition: ready ? `rotate ${swingMs}ms ${EASE} ${swingDelay}ms` : "none" };
+
+    /* Rail layout (dock only): icons at the bar's start; indicator on the outer edge. */
+    const swapFade = `transition-opacity duration-150 ${fading ? "dock:opacity-0" : ""}`;
+    // Rails: icons move to the bar's start so they end up at the bottom.
+    const groupOrder = layout !== "top" ? "dock:-order-2" : "";
+    const dividerOrder = layout !== "top" ? "dock:-order-1" : "";
+    // Links' top edge faces outward on both rails (left: bar turned -90°; right: link group also flipped 180°).
+    const edge = layout !== "top" ? "bottom-0 dock:top-0 dock:bottom-auto" : "bottom-0";
 
     return (
         <header
-            className={`fixed z-50 left-1/2 top-3 sm:top-4 -translate-x-1/2 origin-top-left motion-reduce:transition-none! ${place}`}
+            className={`fixed z-50 left-1/2 top-3 sm:top-4 -translate-x-1/2 ${side === "right" ? "origin-bottom-right" : "origin-top-left"} motion-reduce:transition-none! ${PLACE[mode]}`}
             style={{ transition, "--nav-w": `${navWidth ?? 420}px` } as React.CSSProperties}
         >
             <nav
                 ref={navRef}
                 aria-label="Main"
-                className="dark relative h-12 flex items-stretch whitespace-nowrap bg-card/85 text-foreground border border-border backdrop-blur-xl shadow-lg shadow-black/30 font-mono"
+                className={`dark relative h-12 flex items-stretch whitespace-nowrap bg-card/85 text-foreground border border-border backdrop-blur-xl shadow-lg shadow-black/30 font-mono`}
             >
                 <Brackets size={8} inset={-1} />
 
-                {links.map((link, i) => {
-                    const active = isActive(link);
-                    return (
-                        <Link
-                            key={link.href}
-                            href={link.href}
-                            aria-current={active ? "page" : undefined}
-                            className={`group relative inline-flex items-center gap-1.5 px-2.5 sm:px-4 text-[11px] font-bold uppercase tracking-widest transition-colors duration-200 ${active ? "text-foreground bg-muted/60" : "text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
-                        >
-                            <span className={`hidden sm:inline text-[9px] tabular-nums ${active ? "text-primary" : "text-muted-foreground/50"}`}>{index(i)}</span>
-                            {link.label}
-                            {/* bottom edge on the bar; top edge (= the rail's left edge) in rail layout */}
-                            <span
-                                aria-hidden
-                                className={`absolute inset-x-2 ${edge} h-0.5 origin-left transition-[scale,opacity] duration-300 ${layoutRail.fading ? "dock:opacity-0" : ""} ${active ? "bg-primary scale-x-100" : "bg-muted-foreground/50 scale-x-0 group-hover:scale-x-100"}`}
-                            />
-                        </Link>
-                    );
-                })}
+                {/* Menu links: on the right rail only this group is flipped 180° (instantly, mid-swing), so it reads top → bottom */}
+                <div
+                    className={`flex items-stretch motion-reduce:transition-none! ${flip ? "dock:rotate-180" : ""}`}
+                    style={flipStyle}
+                >
+                    {links.map((link, i) => {
+                        const active = isActive(link);
+                        return (
+                            <Link
+                                key={link.href}
+                                href={link.href}
+                                aria-current={active ? "page" : undefined}
+                                className={`group relative inline-flex items-center gap-1.5 px-2.5 sm:px-4 text-[11px] font-bold uppercase tracking-widest transition-colors duration-200 ${active ? "text-foreground bg-muted/60" : "text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
+                            >
+                                <span className={`hidden sm:inline text-[9px] tabular-nums ${active ? "text-primary" : "text-muted-foreground/50"}`}>{index(i)}</span>
+                                {link.label}
+                                {/* bottom edge on the bar; top edge (= the rail's left edge) in rail layout */}
+                                <span
+                                    aria-hidden
+                                    className={`absolute inset-x-2 ${edge} h-0.5 origin-left transition-[scale,opacity] duration-300 ${fading ? "dock:opacity-0" : ""} ${active ? "bg-primary scale-x-100" : "bg-muted-foreground/50 scale-x-0 group-hover:scale-x-100"}`}
+                                />
+                            </Link>
+                        );
+                    })}
+                </div>
 
                 <span className={`w-px my-3 bg-border ${dividerOrder} ${swapFade}`} aria-hidden />
 
