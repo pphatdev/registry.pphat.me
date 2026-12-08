@@ -1,0 +1,155 @@
+# How Skills Work
+
+Understand the full lifecycle of an AI Agent Skill, from `pphat add skill` to your agent following its instructions mid-task.
+
+---
+
+## The Big Picture
+
+A skill is plain Markdown. Nothing is compiled or executed when you install it. The CLI places the skill folder where your coding agent looks for skills, and the agent reads it at the right moment.
+
+```text
+ pphat add skill            Agent session              Your request
+ ───────────────            ─────────────              ────────────
+ 1. Fetch source    ──▶  3. Discover skills    ──▶  4. Match description
+ 2. Install + lock          (frontmatter only)          │
+                                                        ▼
+                                                    5. Load full SKILL.md
+                                                        │
+                                                        ▼
+                                                    6. Follow instructions
+```
+
+The rest of this page walks through each stage, using the [`defensive-security-audit`](https://github.com/pphatdev/skills/blob/master/.agents/skills/defensive-security-audit/SKILL.md) skill as a running example.
+
+---
+
+## 1. Anatomy of `SKILL.md`
+
+Every skill has a `SKILL.md` at its root, made of two parts:
+
+```markdown
+---
+name: defensive-security-audit
+description: Audits a project codebase and architecture for high-risk
+  security weaknesses, models potential intrusion flows conceptually,
+  and provides defensive remediation steps.
+---
+
+# Defensive Security Audit & Threat-Modeling Skill
+
+## Purpose
+Use this skill when reviewing a codebase ...
+
+## Audit Workflow
+1. **Authentication & Session Management** ...
+```
+
+- **YAML frontmatter**: the skill's identity card.
+  - `name`: a unique, kebab-case identifier. It usually matches the folder name.
+  - `description`: what the skill does and when to use it. This is the most important line in the file, because it is how the agent decides whether the skill is relevant (see stage 4).
+- **Markdown body**: the actual instructions: purpose, guardrails, step-by-step workflow, and the expected output format. The agent reads this only when the skill is activated.
+
+Optional folders such as `scripts/`, `templates/`, and `references/` hold supporting material the instructions can point to.
+
+---
+
+## 2. Installation & Locking
+
+When you run:
+
+<CopyCode code="npx pphat add skill pphatdev/skills --skill defensive-security-audit" />
+
+the CLI:
+
+1. **Fetches** the source (a GitHub repository, Git URL, or local path) and finds every folder containing a `SKILL.md`.
+2. **Copies** the selected skill folder into each target agent's skills directory, for example `.agent/skills/defensive-security-audit/` for the Universal Agent, or `~/.agent/skills/` with `-g`.
+3. **Records** it in `skills-lock.json` with a SHA-256 hash of the whole folder, so teammates and CI get identical contents. See [Lockfile & Manifest](/docs/skills/lockfile).
+
+After this step the skill is just files on disk. Nothing runs yet.
+
+---
+
+## 3. Discovery: Cheap by Design
+
+When an agent session starts, the agent scans its skills directories. It reads **only the frontmatter** of each `SKILL.md`, not the body.
+
+This is called **progressive disclosure**:
+
+- Each installed skill costs the agent only a line or two of context (its `name` and `description`).
+- You can install dozens of skills without crowding out the agent's working memory.
+- The detailed instructions stay on disk until they are actually needed.
+
+---
+
+## 4. Activation: Matching the Description
+
+A skill is activated in one of two ways:
+
+- **Automatically**: the agent compares your request with each skill's `description`. A request like *"check this repo for security issues"* matches `defensive-security-audit` because its description mentions auditing for security weaknesses.
+- **Explicitly**: you ask for the skill by name, e.g. *"run the defensive-security-audit skill"*. Some agents also expose skills as slash commands (in Claude Code, `/defensive-security-audit`).
+
+Because automatic activation depends entirely on the description, a good description states both **what** the skill does and **when** to use it.
+
+---
+
+## 5. Loading the Instructions
+
+Once activated, the agent reads the full `SKILL.md` body into its context. From this point the skill's instructions guide the work: they act like a checklist and style guide that the agent follows on top of your request.
+
+If the body references extra files (for example `references/checklist.md` or a script in `scripts/`), the agent reads or runs those **only when a step calls for them**, keeping context usage low.
+
+---
+
+## 6. Execution: Following the Workflow
+
+The agent now works through the skill's workflow with its normal tools (reading files, searching code, running commands). For `defensive-security-audit`, that means:
+
+1. Walking the codebase across the five audit domains: authentication, input handling, configuration and secrets, dependencies, and API logic.
+2. Mapping each weakness to a stage of the conceptual intrusion flow.
+3. Reporting every finding in the required format: affected file, severity, threat stage, conceptual risk, and remediation steps.
+4. Respecting the skill's guardrails: defensive focus only, no exploit payloads.
+
+The skill shapes *how* the agent works. It does not grant new permissions: the agent still asks before running commands or editing files according to your agent's own settings.
+
+For a real run of this skill, see the case study in [New Skill: defensive-security-audit](/blog/defensive-security-audit-skill).
+
+---
+
+## Keeping Skills Up to Date
+
+Skills evolve upstream. Because each installed skill is pinned by hash, updates are explicit:
+
+<CopyCode code="npx pphat update skill" />
+
+The CLI re-fetches each skill's source and refreshes the installed files along with their `skills-lock.json` hashes. See [Skill Management](/docs/skills/management) for updating a single repository, global skills, and removal.
+
+---
+
+## Writing Your Own Skill
+
+Any folder with a valid `SKILL.md` is a skill. A minimal one:
+
+```markdown
+---
+name: release-notes
+description: Drafts release notes from merged pull requests. Use when
+  preparing a new version or changelog entry.
+---
+
+# Release Notes
+
+1. List PRs merged since the last tag.
+2. Group them by Conventional Commit type (feat, fix, chore).
+3. Write a short summary per group, linking each PR.
+```
+
+Tips:
+
+- **Write the description for the agent.** Include the trigger phrases users are likely to say.
+- **Keep the body procedural.** Numbered steps, explicit output formats, and clear guardrails produce consistent results.
+- **Move bulk into `references/`.** Long API docs or checklists belong in separate files the body links to.
+
+Install it from a local path to try it out:
+
+<CopyCode code="npx pphat add skill ./my-skills" />
