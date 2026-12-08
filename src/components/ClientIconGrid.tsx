@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import CopyDrawer from "./CopyDrawer";
 import { FramedContainer } from "./home/FramedContainer";
+import { sanitizeSvg } from "@/lib/sanitize-svg";
 
 const IconCard = React.memo(function IconCard({ icon, size, strokeWidth, color, onCopy }: { icon: { name: string; svgContent?: string; target?: string; category?: string; [key: string]: unknown }, size: number, strokeWidth: number, color: string, onCopy: (icon: { name: string; svgContent?: string; target?: string; [key: string]: unknown }) => void }) {
     const [svg, setSvg] = useState<string>("");
@@ -12,7 +13,7 @@ const IconCard = React.memo(function IconCard({ icon, size, strokeWidth, color, 
     useEffect(() => {
         if (icon.svgContent) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
-            setSvg(icon.svgContent);
+            setSvg(sanitizeSvg(icon.svgContent));
             setLoading(false);
             return;
         }
@@ -21,7 +22,7 @@ const IconCard = React.memo(function IconCard({ icon, size, strokeWidth, color, 
             fetch(`https://raw.githubusercontent.com/pphatdev/icons/main/${icon.target}`)
                 .then(res => res.ok ? res.json() : Promise.reject())
                 .then(data => {
-                    setSvg(data.files[0]?.content || "");
+                    setSvg(sanitizeSvg(data.files?.[0]?.content));
                     setLoading(false);
                 })
                 .catch(() => {

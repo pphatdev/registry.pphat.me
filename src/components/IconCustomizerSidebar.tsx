@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { sanitizeSvg } from "@/lib/sanitize-svg";
 
 interface IconCustomizerSidebarProps {
     icon: { svgContent?: string; target?: string; name?: string; [key: string]: unknown } | null;
@@ -23,7 +24,7 @@ export default function IconCustomizerSidebar({ icon, isOpen, onClose }: IconCus
         
         if (icon.svgContent) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
-            setSvgContent(icon.svgContent);
+            setSvgContent(sanitizeSvg(icon.svgContent));
             return;
         }
 
@@ -32,7 +33,7 @@ export default function IconCustomizerSidebar({ icon, isOpen, onClose }: IconCus
             fetch(`https://raw.githubusercontent.com/pphatdev/icons/main/${icon.target}`)
                 .then(res => res.ok ? res.json() : Promise.reject())
                 .then(data => {
-                    setSvgContent(data.files[0]?.content || "");
+                    setSvgContent(sanitizeSvg(data.files?.[0]?.content));
                     setLoading(false);
                 })
                 .catch(() => {
