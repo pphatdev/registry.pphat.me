@@ -280,7 +280,7 @@ export default function CommandPalette() {
 
     const handleSelect = useCallback((item: SearchItem) => {
         if (item.external) {
-            window.open(item.href, "_blank");
+            window.open(item.href, "_blank", "noopener,noreferrer");
         } else {
             router.push(item.href);
         }

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { FramedContainer } from "./FramedContainer";
+import { sanitizeSvg } from "@/lib/sanitize-svg";
 
 interface InteractivePlaygroundProps {
     copyToClipboard: (text: string, id: string) => void;
@@ -363,7 +364,7 @@ export function InteractivePlayground({
                                                             aria-hidden
                                                             className="inline-flex items-center justify-center [&_svg]:w-5 [&_svg]:h-5"
                                                             dangerouslySetInnerHTML={{
-                                                                __html: customizeSvg(pillSvg as string, 20, 'currentColor'),
+                                                                __html: sanitizeSvg(customizeSvg(pillSvg as string, 20, 'currentColor')),
                                                             }}
                                                         />
                                                     ) : (
@@ -444,7 +445,7 @@ export function InteractivePlayground({
                                                         lineHeight: 0,
                                                     }}
                                                     dangerouslySetInnerHTML={{
-                                                        __html: customizeSvg(selectedSvg as string, iconSize, colorTheme),
+                                                        __html: sanitizeSvg(customizeSvg(selectedSvg as string, iconSize, colorTheme)),
                                                     }}
                                                 />
                                             </div>
