@@ -56,6 +56,9 @@ function useScrollSpeed() {
 
 type Mode = "left" | "top" | "right";
 
+/** Pages whose `#hero` docks the nav on the left rail while it is on screen. */
+const LEFT_RAIL_PAGES = ["/", "/icons"];
+
 /** Home sections that park the nav on the right rail while they span the middle of the screen. */
 const RIGHT_RAIL_SECTIONS = ["playground", "faq", "footer"];
 
@@ -66,7 +69,7 @@ const RIGHT_RAIL_SECTIONS = ["playground", "faq", "footer"];
  *           middle of the screen.
  *  - top:   anywhere else.
  */
-function useNavMode(enabled: boolean): Mode {
+function useNavMode(enabled: boolean, rightRail: boolean): Mode {
     const [mode, setMode] = useState<Mode>("left");
     useEffect(() => {
         if (!enabled) return;
@@ -75,7 +78,7 @@ function useNavMode(enabled: boolean): Mode {
             frame = 0;
             const hero = document.getElementById("hero")?.getBoundingClientRect();
             const mid = window.innerHeight / 2;
-            const onRight = RIGHT_RAIL_SECTIONS.some(id => {
+            const onRight = rightRail && RIGHT_RAIL_SECTIONS.some(id => {
                 const r = document.getElementById(id)?.getBoundingClientRect();
                 return !!r && r.top <= mid && r.bottom >= mid;
             });
@@ -94,7 +97,7 @@ function useNavMode(enabled: boolean): Mode {
             window.removeEventListener("scroll", onScroll);
             window.removeEventListener("resize", onScroll);
         };
-    }, [enabled]);
+    }, [enabled, rightRail]);
     return enabled ? mode : "top";
 }
 
@@ -186,7 +189,7 @@ const PLACE: Record<Mode, string> = {
 /**
  * Navigation: one bar that moves between three positions.
  *  - top:   horizontal, centred at the top of the screen (every page, every size).
- *  - left:  home, while the hero is on screen: a rail 24px from the left edge.
+ *  - left:  home and /icons, while the hero is on screen: a rail 24px from the left edge.
  *  - right: home, from the playground through the footer: a rail 24px
  *           from the right edge.
  * Rails exist only on wide, tall screens (`dock` variant: ≥82rem × ≥680px).
@@ -201,8 +204,9 @@ const PLACE: Record<Mode, string> = {
 export default function Header() {
     const pathname = usePathname();
     const isHome = pathname === "/";
+    const railPage = LEFT_RAIL_PAGES.includes(pathname ?? "");
     const getSpeed = useScrollSpeed();
-    const { mode, k } = useSequencedMode(useNavMode(isHome), getSpeed);
+    const { mode, k } = useSequencedMode(useNavMode(railPage, isHome), getSpeed);
     const [navRef, navWidth] = useWidth<HTMLElement>();
     // An odd width would put half the bar (centering, rail placement) on a half pixel.
     const evenWidth = navWidth === null ? undefined : navWidth + (navWidth % 2);
