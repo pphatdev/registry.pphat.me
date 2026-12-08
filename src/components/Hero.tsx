@@ -1,123 +1,238 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { Brackets } from "./Brackets";
+import { SideRulers } from "./home/SideRulers";
+import { sanitizeSvg } from "@/lib/sanitize-svg";
+import registryPkg from "@pphatdev/registry/package.json";
 
-import { renderMiniIcon } from "./home/VectorIcons";
+type Pkg = "npm" | "pnpm" | "bun";
+type IndexIcon = { name: string; target?: string };
+type Specimen = { name: string; svg: string };
 
+const ICONS_BASE = "https://raw.githubusercontent.com/pphatdev/icons/main";
+const RUNNER: Record<Pkg, string> = { npm: "npx", pnpm: "pnpm dlx", bun: "bunx" };
+const SPECIMEN_COUNT = 16;
+const FOCUS_MS = 1600;
+/** Pinned to the first specimen cell. */
+const LEAD_ICON = "kfemeetup";
+
+const addCmd = (pkg: Pkg, name: string) => `${RUNNER[pkg]} pphat add icon ${name}`;
+
+/** Spread picks across the list so the specimen isn't just the A's. */
+function pickSpread<T>(list: T[], n: number): T[] {
+    if (list.length <= n) return list;
+    const step = list.length / n;
+    return Array.from({ length: n }, (_, i) => list[Math.floor(i * step)]);
+}
+
+async function loadSvg(target: string, signal: AbortSignal): Promise<string> {
+    try {
+        const res = await fetch(`${ICONS_BASE}/${target}`, { signal, cache: "force-cache" });
+        if (!res.ok) return "";
+        const data = await res.json();
+        return data?.files?.[0]?.content || "";
+    } catch {
+        return "";
+    }
+}
+
+const CopyIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </svg>
+);
+
+/**
+ * Icons page hero in the home page's tech style: a spec-sheet column (label, title,
+ * live readouts, CLI command with package-manager switch) beside a specimen panel of
+ * real registry icons with a cycling inspector focus.
+ */
 export default function Hero() {
-    const [copiedCommand, setCopiedCommand] = useState<string | null>(null);
-    const [heroPkgManager, setHeroPkgManager] = useState<'npm' | 'pnpm' | 'bun'>('npm');
+    const [pkg, setPkg] = useState<Pkg>("npm");
+    const [copied, setCopied] = useState<string | null>(null);
+    const [total, setTotal] = useState<number | null>(null);
+    const [specimens, setSpecimens] = useState<Specimen[]>([]);
+    const [focus, setFocus] = useState(0);
+    const [paused, setPaused] = useState(false);
 
-    const installCmd = heroPkgManager === 'npm'
-        ? "npx pphatdev add icon <iconname>"
-        : heroPkgManager === 'pnpm'
-            ? "pnpm dlx pphatdev add icon <iconname>"
-            : "bunx pphatdev add icon <iconname>";
+    // Registry index → total count, then a spread-out sample of real SVGs for the specimen.
+    useEffect(() => {
+        const ctrl = new AbortController();
+        (async () => {
+            try {
+                const res = await fetch(`${ICONS_BASE}/brands.json`, { signal: ctrl.signal, cache: "force-cache" });
+                if (!res.ok) return;
+                const list: IndexIcon[] = await res.json();
+                if (ctrl.signal.aborted || !Array.isArray(list)) return;
+                setTotal(list.length);
+                const usable = list.filter(i => i.target);
+                const lead = usable.find(i => i.name === LEAD_ICON);
+                const rest = usable.filter(i => i !== lead);
+                const picks = lead ? [lead, ...pickSpread(rest, SPECIMEN_COUNT - 1)] : pickSpread(rest, SPECIMEN_COUNT);
+                const loaded = await Promise.all(picks.map(async i => ({ name: i.name, svg: await loadSvg(i.target!, ctrl.signal) })));
+                if (!ctrl.signal.aborted) setSpecimens(loaded.filter(s => s.svg));
+            } catch {
+                /* offline: keep placeholders */
+            }
+        })();
+        return () => ctrl.abort();
+    }, []);
 
-    const copyToClipboard = async (text: string, id: string) => {
+    // Inspector focus walks the specimen grid (paused on hover).
+    useEffect(() => {
+        if (paused || specimens.length === 0) return;
+        const t = setInterval(() => setFocus(f => (f + 1) % specimens.length), FOCUS_MS);
+        return () => clearInterval(t);
+    }, [paused, specimens.length]);
+
+    const copy = async (text: string, id: string) => {
         try {
             await navigator.clipboard.writeText(text);
-            setCopiedCommand(id);
-            setTimeout(() => setCopiedCommand(null), 3000);
-        } catch (err) {
-            console.error("Failed to copy", err);
+            setCopied(id);
+            setTimeout(() => setCopied(null), 2000);
+        } catch {
+            /* clipboard unavailable */
         }
     };
 
+    const installCmd = addCmd(pkg, "<name>");
+    const focused = specimens[focus];
+    const focusedCmd = focused ? addCmd(pkg, focused.name) : "";
+
     return (
-        <section className="relative pt-16 sm:pt-24 md:pt-28 pb-12 sm:pb-16 overflow-hidden flex flex-col justify-center">
-            {/* Background Ambient Glows & Floating Random Vector Icons */}
-            <div className="absolute inset-0 pointer-events-none -z-10 flex items-center justify-center overflow-hidden select-none">
-                <div className="absolute top-1/4 left-1/3 w-137.5 h-137.5 bg-primary/20 rounded-none blur-[110px] opacity-40 mix-blend-screen animate-pulse-slow"></div>
-                <div className="absolute top-1/2 right-1/4 w-112.5 h-112.5 bg-emerald-500/15 rounded-none blur-[90px] opacity-30 mix-blend-screen animate-pulse-slow" style={{ animationDelay: '1s' }}></div>
-                <div className="absolute bottom-0 left-0 w-full h-px bg-linear-to-r from-transparent via-primary/30 to-transparent"></div>
+        <section id="hero" className="relative pt-12 sm:pt-16 pb-14 sm:pb-20 md:min-h-[calc(100svh-6rem)] md:flex md:flex-col md:justify-center dock:-mt-24 dock:min-h-svh dock:pt-20 dock:pb-16 border-b border-border/60 overflow-hidden">
+            <SideRulers />
 
-                {/* Floating Random Vector Background Icons */}
-                <div className="absolute top-6 left-[7%] text-primary/25 dark:text-primary/30 rotate-12 [&_svg]:w-8 [&_svg]:h-8 md:[&_svg]:w-10 md:[&_svg]:h-10 transition-all">
-                    {renderMiniIcon('sparkles')}
-                </div>
-                <div className="absolute top-10 right-[8%] text-emerald-500/25 dark:text-emerald-400/30 -rotate-12 [&_svg]:w-9 [&_svg]:h-9 md:[&_svg]:w-11 md:[&_svg]:h-11 transition-all">
-                    {renderMiniIcon('code')}
-                </div>
-                <div className="absolute top-36 left-[3%] text-teal-400/20 dark:text-teal-400/25 -rotate-45 [&_svg]:w-7 [&_svg]:h-7 md:[&_svg]:w-9 md:[&_svg]:h-9 transition-all">
-                    {renderMiniIcon('command')}
-                </div>
-                <div className="absolute top-32 right-[4%] text-primary/20 dark:text-primary/25 rotate-45 [&_svg]:w-8 [&_svg]:h-8 md:[&_svg]:w-10 md:[&_svg]:h-10 transition-all">
-                    {renderMiniIcon('zap')}
-                </div>
-                <div className="absolute bottom-6 left-[10%] text-emerald-400/20 dark:text-emerald-400/25 rotate-12 [&_svg]:w-8 [&_svg]:h-8 md:[&_svg]:w-10 md:[&_svg]:h-10 transition-all">
-                    {renderMiniIcon('shield')}
-                </div>
-                <div className="absolute bottom-4 right-[11%] text-teal-300/25 dark:text-teal-300/30 -rotate-12 [&_svg]:w-8 [&_svg]:h-8 md:[&_svg]:w-10 md:[&_svg]:h-10 transition-all">
-                    {renderMiniIcon('globe')}
-                </div>
-                <div className="absolute top-3 left-[45%] text-primary/15 dark:text-primary/20 rotate-12 [&_svg]:w-6 [&_svg]:h-6 md:[&_svg]:w-8 md:[&_svg]:h-8 transition-all">
-                    {renderMiniIcon('search')}
-                </div>
-                <div className="absolute bottom-2 right-[43%] text-emerald-500/15 dark:text-emerald-500/20 -rotate-18 [&_svg]:w-7 [&_svg]:h-7 md:[&_svg]:w-9 md:[&_svg]:h-9 transition-all">
-                    {renderMiniIcon('arrow-right')}
-                </div>
-            </div>
-
-            <div className="container mx-auto max-w-5xl px-4 sm:px-6 relative z-10">
-                <div className="flex flex-col items-center text-center gap-3.5 max-w-3xl mx-auto">
-                    {/* Version Badge Pill */}
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1 text-xs text-primary font-bold font-mono bg-primary/10 rounded-none border border-primary/20 shadow-xs backdrop-blur-md">
-                        <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-                        </span>
-                        @pphatdev/registry v1.5.1
-                    </div>
-
-                    {/* Headline Title */}
-                    <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12] text-foreground mt-1">
-                        Beautiful & Customizable <br className="hidden sm:block" />
-                        <span className="text-transparent bg-clip-text bg-linear-to-r from-primary via-emerald-400 to-teal-300">Icons Library</span>
-                    </h1>
-
-                    {/* Subtitle */}
-                    <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl opacity-90">
-                        A powerful CLI tool to instantly download custom UI components and icons directly into your codebase. Fetch exactly what you need on-demand as Next.js TSX, Nuxt 3 Vue, or raw SVG.
-                    </p>
-
-                    {/* PACKAGE MANAGER SWITCHER & QUICK COPY CLI COMMAND BOX */}
-                    <div className="w-full max-w-md mx-auto flex flex-col gap-2.5 mt-2">
-                        {/* Package Manager Switcher Pills */}
-                        <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-none border border-border/40 w-fit mx-auto shadow-xs">
-                            {(['npm', 'pnpm', 'bun'] as const).map(pkg => (
-                                <button
-                                    key={pkg}
-                                    onClick={() => setHeroPkgManager(pkg)}
-                                    className={`px-3 py-1 rounded-none text-xs font-mono font-bold transition-all cursor-pointer ${heroPkgManager === pkg
-                                            ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-                                        }`}
-                                >
-                                    {pkg}
-                                </button>
-                            ))}
+            <div className="container mx-auto max-w-6xl px-4 sm:px-6">
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] gap-10 lg:gap-14 items-center">
+                    {/* ---------- spec sheet ---------- */}
+                    <div className="flex flex-col gap-6">
+                        <div className="flex flex-col gap-3">
+                            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
+                                <span className="text-primary">{"//"}</span> icon studio <span className="text-muted-foreground/50">· v{registryPkg.version}</span>
+                            </span>
+                            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.08] text-foreground">
+                                Customizable icons library
+                            </h1>
+                            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-xl">
+                                Search, tune and pull icons straight into your codebase with one command, as Next.js TSX, Nuxt Vue or raw SVG.
+                            </p>
                         </div>
 
-                        {/* Quick Copy CLI Command Box */}
-                        <div className="flex items-center gap-3 bg-background/60 backdrop-blur-xl border border-border/60 p-2 pl-4 rounded-none w-full group hover:border-primary/50 transition-colors shadow-xs">
-                            <span className="text-primary font-mono select-none font-bold">$</span>
-                            <code className="text-primary text-xs sm:text-sm font-mono flex-1 text-left font-bold select-all">
-                                {installCmd}
-                            </code>
+                        <dl className="relative grid grid-cols-2 sm:grid-cols-4 border border-border bg-card/40 font-mono">
+                            <Brackets size={8} inset={-1} />
+                            {[
+                                ["icons", total === null ? null : String(total)],
+                                ["formats", "3"],
+                                ["sizes", "any"],
+                                ["license", "MIT"],
+                            ].map(([k, v], i) => (
+                                <div key={k} className={`flex flex-col gap-1 px-4 py-3 ${i % 2 ? "border-l border-border" : ""} ${i >= 2 ? "border-t sm:border-t-0 border-border" : ""} ${i === 2 ? "sm:border-l" : ""}`}>
+                                    <dt className="text-[9px] uppercase tracking-widest text-muted-foreground">{k}</dt>
+                                    <dd className="text-lg font-bold tabular-nums text-foreground">
+                                        {v ?? <span className="inline-block w-8 h-4 bg-muted animate-pulse align-middle" aria-label="loading" />}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+
+                        {/* command */}
+                        <div className="dark border border-code-border bg-code text-code-foreground font-mono">
+                            <div className="flex items-stretch h-8 border-b border-code-border text-[10px] uppercase tracking-widest text-code-muted">
+                                <span className="flex items-center px-3">install</span>
+                                <div className="ml-auto flex">
+                                    {(Object.keys(RUNNER) as Pkg[]).map(p => (
+                                        <button
+                                            key={p}
+                                            onClick={() => setPkg(p)}
+                                            aria-pressed={pkg === p}
+                                            className={`px-3 border-l border-code-border normal-case tracking-normal text-[11px] cursor-pointer transition-colors ${pkg === p ? "bg-code-foreground text-code font-bold" : "hover:text-code-foreground"}`}
+                                        >
+                                            {p}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3 h-12 pl-4 pr-1.5 text-xs sm:text-sm">
+                                <span className="text-code-muted select-none">$</span>
+                                <code className="flex-1 truncate select-all">{installCmd}</code>
+                                <button
+                                    onClick={() => copy(installCmd, "hero-cli")}
+                                    title="Copy command"
+                                    aria-label={`Copy: ${installCmd}`}
+                                    className="flex items-center justify-center w-9 h-9 border border-code-border text-code-muted hover:text-code-foreground hover:bg-code-header transition-colors cursor-pointer"
+                                >
+                                    {copied === "hero-cli" ? <span className="text-[9px] font-bold">OK</span> : <CopyIcon />}
+                                </button>
+                            </div>
+                        </div>
+
+                        <Link href="#explore" className="group inline-flex items-center gap-2 w-fit font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">
+                            <span className="w-6 h-px bg-current" />
+                            browse the library
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-hover:translate-y-0.5">
+                                <path d="M12 5v14" />
+                                <path d="m19 12-7 7-7-7" />
+                            </svg>
+                        </Link>
+                    </div>
+
+                    {/* ---------- specimen ---------- */}
+                    <div className="relative border border-border bg-card/40" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+                        <Brackets size={12} inset={-1} />
+                        <div className="flex items-center gap-2 px-4 h-10 border-b border-dashed border-border font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                            <span className="text-foreground font-bold">specimen</span>
+                            <span className="text-muted-foreground/50">/</span>
+                            <span>brands</span>
+                            <span className="ml-auto tabular-nums">
+                                {specimens.length ? `${String(focus + 1).padStart(2, "0")} / ${String(specimens.length).padStart(2, "0")}` : "-- / --"}
+                            </span>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-px bg-border">
+                            {Array.from({ length: SPECIMEN_COUNT }, (_, i) => {
+                                const s = specimens[i];
+                                const on = !!s && i === focus;
+                                return (
+                                    <button
+                                        key={i}
+                                        disabled={!s}
+                                        onClick={() => s && setFocus(i)}
+                                        title={s?.name}
+                                        aria-label={s ? `Inspect ${s.name}` : "Loading icon"}
+                                        className={`relative aspect-square flex items-center justify-center bg-background transition-colors duration-300 ${s ? "cursor-pointer hover:bg-muted/50" : ""} ${on ? "bg-muted/60 text-foreground" : "text-muted-foreground/70"}`}
+                                    >
+                                        {on && <Brackets size={7} inset={4} color="hsl(var(--foreground) / 0.6)" />}
+                                        {s ? (
+                                            <span
+                                                aria-hidden
+                                                className={`block w-7 h-7 sm:w-8 sm:h-8 [&_svg]:w-full [&_svg]:h-full transition-transform duration-300 ${on ? "scale-110" : ""}`}
+                                                dangerouslySetInnerHTML={{ __html: sanitizeSvg(s.svg) }}
+                                            />
+                                        ) : (
+                                            <span aria-hidden className="w-7 h-7 bg-muted animate-pulse" />
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* inspector */}
+                        <div className="dark flex items-center gap-3 px-4 h-12 border-t border-border bg-code text-code-foreground font-mono text-xs">
+                            <span className="text-[9px] uppercase tracking-widest text-code-muted">inspect</span>
+                            <span className="font-bold truncate">{focused?.name ?? "…"}</span>
+                            <code className="hidden sm:block flex-1 min-w-0 truncate text-code-muted text-[11px]">{focusedCmd}</code>
                             <button
-                                onClick={() => copyToClipboard(installCmd, 'hero-cli')}
-                                title="Copy installation command"
-                                className="p-2 flex items-center justify-center bg-muted/50 hover:bg-muted rounded-none transition-all border border-border/40 text-muted-foreground hover:text-foreground shrink-0 cursor-pointer active:scale-95"
+                                onClick={() => focusedCmd && copy(focusedCmd, "hero-specimen")}
+                                disabled={!focused}
+                                title="Copy add command"
+                                aria-label={focused ? `Copy: ${focusedCmd}` : "Copy add command"}
+                                className="ml-auto flex items-center justify-center w-8 h-8 border border-code-border text-code-muted hover:text-code-foreground hover:bg-code-header transition-colors cursor-pointer disabled:opacity-40"
                             >
-                                {copiedCommand === 'hero-cli' ? (
-                                    <span className="text-[10px] whitespace-nowrap leading-tight pt-0 font-mono font-bold text-primary px-1">Copied</span>
-                                ) : (
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                                        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                                    </svg>
-                                )}
+                                {copied === "hero-specimen" ? <span className="text-[9px] font-bold">OK</span> : <CopyIcon />}
                             </button>
                         </div>
                     </div>

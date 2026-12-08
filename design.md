@@ -50,9 +50,9 @@ The application utilizes a dark/light responsive color palette defined with HSL 
 - **Terminal Stream Showcase (`TerminalShowcase.tsx`)**: Moved to its own section directly below the hero. Real-time simulated terminal output window featuring reactive `useEffect` session replay on package manager changes, play/pause controls, and an inline borderless live stream status dot indicator.
 
 ### B. Icons Page Hero (`Hero.tsx`)
-- **Title**: `Beautiful & Customizable Icons Library`.
-- **Floating Background Assets**: Animated random vector icons (`sparkles`, `code`, `command`, `zap`, `shield`, `globe`).
-- **Dynamic Command Runner**: Quick copy CLI box supporting `npx @pphatdev/registry add <iconname>`, `pnpm dlx @pphatdev/registry add <iconname>`, and `bunx @pphatdev/registry add <iconname>`.
+While its `#hero` is on screen the nav docks on the left rail, as on home (no right rail on this page); The hero fills the screen from `md` up, with its content centered vertically. On dock screens it also runs up under the bar (`dock:-mt-24 dock:min-h-svh`). Same tech style as the home page: square, hairline borders, mono labels, side rulers (`SideRulers`), no background grid, and no glows or gradient text.
+- **Spec sheet (left)**: `// icon studio · v1.5.1` label, h1 "Customizable icons library", and a one-line intro. A bracketed readout strip shows `icons` (live count from the registry's `brands.json`), `formats 3`, `sizes any` and `license MIT`. A dark command block has an `install` strip with an npm / pnpm / bun switch and `$ npx|pnpm dlx|bunx pphat add icon <name>` with a copy button. A "browse the library ↓" link goes to `#explore`.
+- **Specimen (right)**: a bracketed 4×4 hairline grid of 16 real registry icons: `kfemeetup` pinned first, the rest picked evenly across the list and loaded from their SVG files. An inspector focus (brackets, slight zoom) steps to the next cell every 1.6s, pauses on hover, and moves when you click a cell. A `NN / 16` counter sits in the header. A dark footer shows `inspect <name>` and the matching `pphat add icon <name>` with a copy button.
 
 ---
 
