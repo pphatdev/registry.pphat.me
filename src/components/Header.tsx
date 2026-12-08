@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ThemeToggle from "./ThemeToggle";
 import { GithubIcon } from "./icons/github";
+import { NpmIcon } from "./icons/npm";
 import { Brackets } from "./Brackets";
 
 const links = [
@@ -15,6 +16,7 @@ const links = [
 ];
 
 const GITHUB_URL = "https://github.com/pphatdev/registry";
+const NPM_URL = "https://www.npmjs.com/package/@pphatdev/registry";
 const index = (i: number) => String(i + 1).padStart(2, "0");
 /*
  * Rail ⇄ bar morph runs in two steps: swing (rotate + top) and slide (left + translate).
@@ -195,9 +197,9 @@ const PLACE: Record<Mode, string> = {
  *  - right: home, from the playground through the footer: a rail 24px
  *           from the right edge.
  * Rails exist only on wide, tall screens (`dock` variant: ≥82rem × ≥680px).
- * The left rail reads bottom → top (Blog at the top, Home, then theme + GitHub).
+ * The left rail reads bottom → top (Blog at the top, Home, then theme, GitHub + npm).
  * The right rail is the same rail flipped 180°: it reads top → bottom (Home at the
- * top, Blog, then theme + GitHub). Each keeps the indicator on its outer edge, and
+ * top, Blog, then theme, GitHub + npm). Each keeps the indicator on its outer edge, and
  * the icons counter-rotate to stay upright.
  * Into a rail: slide to that top corner, then swing down. Out of a rail: the same
  * steps backwards. On the right the menu links flip 180° instantly mid-swing.
@@ -306,6 +308,18 @@ export default function Header() {
                                 aria-label="GitHub repository"
                             >
                                 <GithubIcon width={15} height={15} />
+                            </a>
+                        </span>
+                        <span className={`flex motion-reduce:transition-none! ${upright}`} style={uprightStyle}>
+                            <a
+                                href={NPM_URL}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex items-center justify-center w-8 h-8 text-[#CB3837] hover:bg-muted/50 transition-colors"
+                                title="npm"
+                                aria-label="npm package"
+                            >
+                                <NpmIcon width={20} height={20} />
                             </a>
                         </span>
                     </div>
