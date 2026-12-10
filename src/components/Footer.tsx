@@ -16,7 +16,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
         title: "site",
         links: [
             { label: "Icons", href: "/icons" },
-            { label: "Skills", href: "/skills" },
+            { label: "Skills", href: "https://skills.pphat.me", external: true, note: "skills.pphat.me" },
             { label: "Docs", href: "/docs" },
             { label: "Blog", href: "/blog" },
             { label: "FAQ", href: "/faq" },

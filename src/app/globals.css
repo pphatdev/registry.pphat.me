@@ -170,14 +170,6 @@
     to { transform: translateX(300%); }
 }
 
-/* Skills schematic: a packet runs once along its wire (element sets offset-path) */
-@keyframes wire-run {
-    0% { offset-distance: 0%; opacity: 0; }
-    12% { opacity: 1; }
-    88% { opacity: 1; }
-    100% { offset-distance: 100%; opacity: 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .flow-draw {
         animation: none;
