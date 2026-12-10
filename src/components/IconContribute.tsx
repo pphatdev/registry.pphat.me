@@ -28,7 +28,7 @@ const MARK: Record<CheckLevel, { glyph: string; cls: string }> = {
 const STEPS = [
     ["drop", "Drop, pick or paste an SVG."],
     ["check", "It is sanitized, checked and fitted to the 48 × 48 frame."],
-    ["propose", "GitHub opens the file prefilled; fork and propose it as a PR."],
+    ["propose", "GitHub opens the file prefilled. Commit it to a new branch and start a pull request; without write access, GitHub forks the repo for you first."],
     ["ship", "Once merged, anyone can run pphat add icon <name>."],
 ] as const;
 
@@ -359,6 +359,9 @@ export default function IconContribute({ existing }: { existing: string[] }) {
                                         request instead ↗
                                     </a>
                                 </div>
+                                <p className="font-mono text-[10px] leading-relaxed text-muted-foreground/70">
+                                    On GitHub choose <span className="text-foreground">commit changes → create a new branch and start a pull request</span>. Maintainers commit straight to a branch; GitHub can&apos;t fork your own repo.
+                                </p>
                                 {notice && (
                                     <p role="status" className="font-mono text-[11px] text-warning leading-relaxed">
                                         {notice}
