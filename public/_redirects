@@ -1,1 +1,3 @@
-# no redirects
+# The skills catalog moved to its own site.
+/skills    https://skills.pphat.me/    301
+/skills/*  https://skills.pphat.me/:splat  301
