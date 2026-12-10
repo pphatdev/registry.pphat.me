@@ -1,6 +1,7 @@
 import Hero from "@/components/Hero";
 import IconGrid from "@/components/IconGrid";
 import IconIndex from "@/components/IconIndex";
+import IconContribute from "@/components/IconContribute";
 import { Metadata } from "next";
 import { SITE_URL, getIconIndex } from "@/lib/icons";
 
@@ -68,6 +69,7 @@ export default async function IconsPage() {
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
             <Hero />
             <IconGrid />
+            <IconContribute existing={icons.map(i => i.name)} />
             <IconIndex icons={icons} />
         </main>
     );

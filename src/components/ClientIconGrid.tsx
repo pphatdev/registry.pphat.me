@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { startContribution } from "./IconContribute";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import CopyDrawer from "./CopyDrawer";
 import { Brackets } from "./Brackets";
@@ -440,9 +441,14 @@ export default function ClientIconGrid({
                                             {searchQuery ? <>Nothing named &ldquo;{searchQuery}&rdquo;.</> : "Loading the library…"}
                                         </p>
                                         {searchQuery && (
-                                            <button onClick={() => setSearchQuery("")} className="h-8 px-4 border border-border text-[11px] uppercase tracking-widest text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors cursor-pointer">
-                                                clear search
-                                            </button>
+                                            <div className="flex flex-wrap justify-center gap-2">
+                                                <button onClick={() => setSearchQuery("")} className="h-8 px-4 border border-border text-[11px] uppercase tracking-widest text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors cursor-pointer">
+                                                    clear search
+                                                </button>
+                                                <button onClick={() => startContribution(searchQuery)} className="h-8 px-4 bg-foreground text-background text-[11px] uppercase tracking-widest font-bold hover:opacity-90 transition-opacity cursor-pointer">
+                                                    not here? add it +
+                                                </button>
+                                            </div>
                                         )}
                                     </div>
                                 )}

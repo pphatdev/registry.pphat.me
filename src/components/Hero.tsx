@@ -189,6 +189,10 @@ export default function Hero() {
                                 <path d="m19 12-7 7-7-7" />
                             </svg>
                         </Link>
+                        <Link href="#contribute" className="inline-flex items-center gap-2 w-fit font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">
+                            <span className="w-6 h-px bg-current" />
+                            missing one? add an icon +
+                        </Link>
                     </div>
 
                     {/* ---------- specimen ---------- */}
