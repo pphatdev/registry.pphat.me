@@ -32,18 +32,19 @@ export type Skill = {
 /**
  * Agents the CLI can install into (`SUPPORTED_AGENTS` in @pphatdev/registry), with the
  * project folder each one reads skills from. Keep in step with the CLI.
+ * `logo` is the agent's Simple Icons slug, set only where Simple Icons has the real mark.
  */
-export const SKILL_AGENTS: { id: string; name: string; dir: string }[] = [
-    { id: "claude", name: "Claude Code", dir: ".claude/skills" },
-    { id: "cursor", name: "Cursor", dir: ".cursor/skills" },
-    { id: "copilot", name: "GitHub Copilot", dir: ".github/skills" },
+export const SKILL_AGENTS: { id: string; name: string; dir: string; logo?: string }[] = [
+    { id: "claude", name: "Claude Code", dir: ".claude/skills", logo: "claudecode" },
+    { id: "cursor", name: "Cursor", dir: ".cursor/skills", logo: "cursor" },
+    { id: "copilot", name: "GitHub Copilot", dir: ".github/skills", logo: "githubcopilot" },
     { id: "codex", name: "Codex", dir: ".codex/skills" },
-    { id: "gemini", name: "Gemini CLI", dir: ".gemini/skills" },
-    { id: "windsurf", name: "Windsurf", dir: ".windsurf/skills" },
-    { id: "cline", name: "Cline", dir: ".cline/skills" },
+    { id: "gemini", name: "Gemini CLI", dir: ".gemini/skills", logo: "googlegemini" },
+    { id: "windsurf", name: "Windsurf", dir: ".windsurf/skills", logo: "windsurf" },
+    { id: "cline", name: "Cline", dir: ".cline/skills", logo: "cline" },
     { id: "roo", name: "Roo Code", dir: ".roo/skills" },
-    { id: "opencode", name: "OpenCode", dir: ".opencode/skills" },
-    { id: "zed", name: "Zed", dir: ".zed/skills" },
+    { id: "opencode", name: "OpenCode", dir: ".opencode/skills", logo: "opencode" },
+    { id: "zed", name: "Zed", dir: ".zed/skills", logo: "zedindustries" },
     { id: "amp", name: "Amp", dir: ".amp/skills" },
     { id: "augment", name: "Augment", dir: ".augment/skills" },
     { id: "droid", name: "Droid", dir: ".droid/skills" },
@@ -144,4 +145,24 @@ export function getSkills(): Promise<Skill[]> {
         return skills.filter((s): s is Skill => s !== null).sort((a, b) => a.name.localeCompare(b.name));
     })();
     return skillsPromise;
+}
+
+/* ---------- agent logos ---------- */
+
+/** Simple Icons (CC0) marks, pinned to the same major as the brand-colour data in lib/icons. */
+const SIMPLE_ICONS_SVG = "https://cdn.jsdelivr.net/npm/simple-icons@16/icons";
+
+/**
+ * Each agent's logo as a data URI for a CSS mask (so it takes any colour and no SVG markup is
+ * injected), keyed by agent id. Agents without a logo, or whose fetch fails, are left out.
+ */
+export async function getAgentLogos(): Promise<Map<string, string>> {
+    const entries = await Promise.all(
+        SKILL_AGENTS.filter(a => a.logo).map(async a => {
+            const svg = await fetchText(`${SIMPLE_ICONS_SVG}/${a.logo}.svg`);
+            const uri: string = `data:image/svg+xml;base64,${Buffer.from(svg ?? "").toString("base64")}`;
+            return svg?.trimStart().startsWith("<svg") ? ([a.id, uri] as [string, string]) : null;
+        })
+    );
+    return new Map(entries.filter((e): e is [string, string] => e !== null));
 }
