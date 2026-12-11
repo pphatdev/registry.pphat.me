@@ -14,8 +14,8 @@ importers:
   .:
     dependencies:
       '@pphatdev/registry':
-        specifier: ^1.6.0
-        version: 1.6.0(@types/node@20.19.43)
+        specifier: ^1.7.0
+        version: 1.7.0(@types/node@20.19.43)
       dompurify:
         specifier: ^3.5.1
         version: 3.5.1
@@ -902,8 +902,8 @@ packages:
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
 
-  '@pphatdev/registry@1.6.0':
-    resolution: {integrity: sha512-xBqOMANkS0YwCBQGxagBF+53rCfYI4/4+jjZP8Pab92W/fMQSzWW2qO6u2ncZOwKzp9q4is3V+mJaEmxHw30uQ==}
+  '@pphatdev/registry@1.7.0':
+    resolution: {integrity: sha512-JaC5suGzRa0VjDPi0iVKYZXueVE+t6BpQ789R7pfSZFJdRn7B8PYCiaMOEZAxlt0uzgXcsxEO8PM5yHHDAwFEw==}
     hasBin: true
 
   '@rtsao/scc@1.1.0':
@@ -3849,7 +3849,7 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@pphatdev/registry@1.6.0(@types/node@20.19.43)':
+  '@pphatdev/registry@1.7.0(@types/node@20.19.43)':
     dependencies:
       '@clack/prompts': 1.9.0
       '@inquirer/prompts': 8.8.2(@types/node@20.19.43)

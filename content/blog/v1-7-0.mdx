@@ -1,0 +1,47 @@
+---
+title: "v1.7.0 — Skill Install Counts"
+excerpt: "v1.7.0 reports installs from the pphatdev/skills catalog so skills.pphat.me can show how often each skill is used. Skill ids only, skipped in CI, and off with DO_NOT_TRACK=1."
+date: "2026-12-11"
+category: "release"
+tags: ["release", "v1.7.0", "cli", "skills"]
+author: "PPhat"
+cover: "/docs.png"
+---
+
+**v1.7.0** lets [skills.pphat.me](https://skills.pphat.me) show how often each skill is installed.
+
+```bash
+npm install -g @pphatdev/registry@latest
+```
+
+---
+
+## What's New
+
+### Install counts for the catalog
+
+After `pphat add skill` installs skills from `pphatdev/skills`, it sends skills.pphat.me the ids of the skills it installed:
+
+```json
+{ "skills": ["pphatdev/debug", "L-Sophat/project-structure"] }
+```
+
+That's the whole message: no machine id, user name, path or project. The site keeps a running total per skill and shows it on the skill's page and in the catalog, next to the installs skills.sh counts for its own CLI. Skill pages also gained a **download .zip** button, counted the same way.
+
+### When nothing is sent
+
+- Installs from any other repository, Git URL or local path.
+- In CI (the `CI` variable is set).
+- When you opt out:
+
+```bash
+export DO_NOT_TRACK=1
+# or
+export PPHAT_TELEMETRY=0
+```
+
+The send is best effort: it gives up after 1.5 seconds and never fails or blocks an install.
+
+---
+
+See [Skill Management](/docs/skills/management#install-counts) for details, and the [skills.pphat.me policy](https://skills.pphat.me/policy#counts) for exactly what the site stores.

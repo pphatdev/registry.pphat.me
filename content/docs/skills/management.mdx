@@ -113,6 +113,19 @@ Cleanly delete installed skills and purge tracking manifests:
 
 ---
 
+## Install Counts
+
+Since **v1.7.0**, installing from the [pphatdev/skills](https://skills.pphat.me) catalog tells skills.pphat.me which skills you installed, so each skill page can show how often it's used. Only the skill ids are sent (for example `pphatdev/debug`): no machine id, user name, path or project. Nothing is sent for other sources, local paths, or in CI.
+
+Turn it off with either variable:
+
+<CopyCode code="export DO_NOT_TRACK=1" />
+<CopyCode code="export PPHAT_TELEMETRY=0" />
+
+The send is best effort: it gives up after 1.5 seconds and never fails an install. See the [skills.pphat.me policy](https://skills.pphat.me/policy#counts) for what the site stores.
+
+---
+
 ## Hyphenated Command Aliases
 
 For seamless workflow ergonomics, hyphenated aliases are fully supported:
