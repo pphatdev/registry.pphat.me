@@ -1,6 +1,6 @@
 # CLI Commands
 
-A complete reference for every command exposed by the **@pphatdev/registry** CLI (v1.5.1).
+A complete reference for every command exposed by the **@pphatdev/registry** CLI (v1.6.0).
 
 You can run the CLI via global installation (`pphat`) or directly via `npx`. The following invocations are equivalent:
 
@@ -144,7 +144,7 @@ Hyphenated alias for `add skill`. Installs AI agent skills from GitHub repositor
 | --- | --- | --- |
 | `-d` | `--dir <dir>` | Custom target directory for skills (default: `.agent/skills`) |
 | `-g` | `--global` | Install skills globally to `~/.agent/skills` |
-| `-s` | `--skill <names…>` | Install specific skill(s) by name (`*` for all) |
+| `-s` | `--skill <names…>` | Install specific skill(s) by name or `owner/name` (`*` for all) |
 | `-a` | `--agent <agents…>` | Target specific coding agents (`claude`, `cursor`, `agent`, etc.) |
 | `-y` | `--yes` | Skip interactive prompts and install with defaults |
 | | `--all` | Install all available skills without prompting |
@@ -152,7 +152,7 @@ Hyphenated alias for `add skill`. Installs AI agent skills from GitHub repositor
 
 ### Examples
 
-<CopyCode code="npx pphat add-skill pphatdev/skills --skill api-documentation" />
+<CopyCode code="npx pphat add-skill pphatdev/skills --skill pphatdev/api-documentation" />
 <CopyCode code="npx pphat add-skill pphatdev/skills -a claude cursor" />
 <CopyCode code="npx pphat add-skill pphatdev/skills --all -y" />
 

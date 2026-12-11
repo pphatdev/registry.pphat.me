@@ -20,7 +20,7 @@ A skill is plain Markdown. Nothing is compiled or executed when you install it. 
                                                     6. Follow instructions
 ```
 
-The rest of this page walks through each stage, using the [`defensive-security-audit`](https://github.com/pphatdev/skills/blob/master/.agents/skills/defensive-security-audit/SKILL.md) skill as a running example.
+The rest of this page walks through each stage, using the [`defensive-security-audit`](https://github.com/pphatdev/skills/blob/master/.agents/skills/pphatdev/defensive-security-audit/SKILL.md) skill as a running example.
 
 ---
 
@@ -58,11 +58,11 @@ Optional folders such as `scripts/`, `templates/`, and `references/` hold suppor
 
 When you run:
 
-<CopyCode code="npx pphat add skill pphatdev/skills --skill defensive-security-audit" />
+<CopyCode code="npx pphat add skill pphatdev/skills --skill pphatdev/defensive-security-audit" />
 
 the CLI:
 
-1. **Fetches** the source (a GitHub repository, Git URL, or local path) and finds every folder containing a `SKILL.md`.
+1. **Fetches** the source (a GitHub repository, Git URL, or local path) and finds every folder containing a `SKILL.md`, including one level down in catalogs grouped by author (`.agents/skills/<owner>/<skill>/`), where each skill's id is `owner/name`.
 2. **Copies** the selected skill folder into each target agent's skills directory, for example `.agent/skills/defensive-security-audit/` for the Universal Agent, or `~/.agent/skills/` with `-g`.
 3. **Records** it in `skills-lock.json` with a SHA-256 hash of the whole folder, so teammates and CI get identical contents. See [Lockfile & Manifest](/docs/skills/lockfile).
 

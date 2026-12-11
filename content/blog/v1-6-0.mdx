@@ -1,0 +1,71 @@
+---
+title: "v1.6.0 — Skills Namespaced by Author"
+excerpt: "v1.6.0 reads skill catalogs grouped by author (.agents/skills/<owner>/<skill>/), installs by owner/name, and handles two authors' skills with the same name."
+date: "2026-12-11"
+category: "release"
+tags: ["release", "v1.6.0", "cli", "skills"]
+author: "PPhat"
+cover: "/docs.png"
+---
+
+**v1.6.0** teaches `pphat add skill` to read catalogs that group skills by author. [pphatdev/skills](https://skills.pphat.me) now uses this layout, so update before installing from it:
+
+```bash
+npm install -g @pphatdev/registry@latest
+# or run on demand
+npx -p @pphatdev/registry@1.6.0 pphat add skill pphatdev/skills
+```
+
+Older versions find no skills in the new layout and fall back to installing the whole repository as one skill.
+
+---
+
+## What's New
+
+### 1. Catalogs grouped by author
+
+A catalog can keep each author's skills under their GitHub handle:
+
+```
+.agents/skills/
+├── pphatdev/
+│   ├── api-documentation/SKILL.md
+│   └── debug/SKILL.md
+└── L-Sophat/
+    └── project-structure/SKILL.md
+```
+
+The CLI looks one level deeper when a folder in `skills/`, `.agent/skills/` or `.agents/skills/` has no `SKILL.md` of its own. Flat catalogs work exactly as before, and the two layouts can be mixed.
+
+### 2. Install by `owner/name`
+
+Each namespaced skill gets an id, `owner/name`. `--list` and the interactive picker show it, and `--skill` accepts it as well as the bare name:
+
+```bash
+# See what's in the catalog, with owners
+pphat add skill pphatdev/skills --list
+
+# Install one author's skill
+pphat add skill pphatdev/skills --skill L-Sophat/project-structure
+
+# A bare name still works when it's unambiguous
+pphat add skill pphatdev/skills --skill debug
+```
+
+### 3. Same name, two authors
+
+Agents read installed skills one level deep, so copies stay flat: `L-Sophat/project-structure` installs to `.agent/skills/project-structure/`. When two owners both publish a `review`, installing everything keeps the first one and prints which was skipped. Install the other on its own with `--skill <owner>/review`.
+
+`.skills.json` now records each skill's id, so `pphat update skill` keeps refreshing the owner you installed rather than whichever comes first.
+
+---
+
+## Upgrading
+
+Nothing changes for flat catalogs or existing installs. To pick up skills from pphatdev/skills by their new ids, reinstall or update them:
+
+```bash
+pphat update skill pphatdev/skills
+```
+
+See [Skill Management](/docs/skills/management) for the full set of options.

@@ -24,7 +24,18 @@ The interactive UI will:
 
 Pass `--skill` (or `-s`) to install one or more specific skills directly:
 
-<CopyCode code="npx pphat add skill pphatdev/skills --skill api-documentation" />
+<CopyCode code="npx pphat add skill pphatdev/skills --skill pphatdev/api-documentation" />
+
+### Namespaced Catalogs (`owner/name`)
+
+Since **v1.6.0** the CLI also reads catalogs that group skills by author, one folder per GitHub handle: `.agents/skills/<owner>/<skill>/SKILL.md`. [pphatdev/skills](https://skills.pphat.me) is laid out this way, so each skill has an id like `L-Sophat/project-structure`.
+
+- `--list` and the picker show the `owner/name` id.
+- `--skill` accepts the id or the bare name: `--skill L-Sophat/project-structure` or `--skill project-structure`.
+- Installed copies stay flat (`.agent/skills/project-structure/`), because agents read skills one level deep. If two owners both have a `review`, installing everything keeps the first and prints a warning; pick the other with `--skill <owner>/review`.
+- `.skills.json` records the id, so `pphat update skill` keeps the owner you installed.
+
+<CopyCode code="npx pphat add skill pphatdev/skills --skill L-Sophat/project-structure" />
 
 ### Install Multiple Repositories
 
