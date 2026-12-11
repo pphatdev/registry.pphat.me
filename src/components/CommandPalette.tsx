@@ -152,9 +152,23 @@ const SEARCH_DATA: { group: string; items: SearchItem[] }[] = [
                 )
             },
             {
+                id: "blog-release-1-7-0",
+                title: "v1.7.0 — Skill Install Counts",
+                description: "Latest release: install counts on skills.pphat.me, with opt-outs",
+                href: "/blog/v1-7-0",
+                icon: (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2v6" />
+                        <path d="M12 22v-6" />
+                        <path d="M17 5l-5 5-5-5" />
+                        <path d="M7 19l5-5 5 5" />
+                    </svg>
+                )
+            },
+            {
                 id: "blog-release-1-6-0",
                 title: "v1.6.0 — Skills Namespaced by Author",
-                description: "Latest release: owner/skill catalogs & --skill owner/name",
+                description: "owner/skill catalogs & --skill owner/name",
                 href: "/blog/v1-6-0",
                 icon: (
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
