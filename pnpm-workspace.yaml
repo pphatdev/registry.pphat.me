@@ -17,7 +17,7 @@ minimumReleaseAgeExclude:
   - '@next/swc-win32-arm64-msvc@16.2.11 || 16.5.1'
   - '@next/swc-win32-x64-msvc@16.2.11 || 16.5.1'
   - next@16.2.11 || 16.5.1
-  - '@pphatdev/registry@1.2.0 || 1.4.0 || 1.5.1'
+  - '@pphatdev/registry@1.2.0 || 1.4.0 || 1.5.1 || 1.6.0'
   - miniflare@4.20260722.0 || 5.20261203.0-beta
   - wrangler@4.114.0 || 4.171.1
   - '@next/eslint-plugin-next@16.5.1'

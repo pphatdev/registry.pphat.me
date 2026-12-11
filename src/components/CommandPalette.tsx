@@ -152,9 +152,23 @@ const SEARCH_DATA: { group: string; items: SearchItem[] }[] = [
                 )
             },
             {
+                id: "blog-release-1-6-0",
+                title: "v1.6.0 — Skills Namespaced by Author",
+                description: "Latest release: owner/skill catalogs & --skill owner/name",
+                href: "/blog/v1-6-0",
+                icon: (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2v6" />
+                        <path d="M12 22v-6" />
+                        <path d="M17 5l-5 5-5-5" />
+                        <path d="M7 19l5-5 5 5" />
+                    </svg>
+                )
+            },
+            {
                 id: "blog-release-1-5-1",
                 title: "v1.5.1 — AI Agent Skill Management",
-                description: "Latest release: SKILL.md management & lockfile integrity",
+                description: "SKILL.md management & lockfile integrity",
                 href: "/blog/v1-5-1",
                 icon: (
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -168,7 +182,7 @@ const SEARCH_DATA: { group: string; items: SearchItem[] }[] = [
             {
                 id: "blog-release-1-4-0",
                 title: "v1.4.0 — subcommand grammar + remove",
-                description: "Latest release: new add/remove grammars",
+                description: "New add/remove grammars",
                 href: "/blog/v1-4-0",
                 icon: (
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
